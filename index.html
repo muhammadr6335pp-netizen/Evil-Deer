@@ -1,0 +1,1799 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Evil Deer</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+html,body{width:100%;height:100%;overflow:hidden;background:#000;color:#d8d0c0;font-family:"Courier New",monospace;touch-action:none}
+canvas#game{position:fixed;inset:0;width:100%;height:100%;image-rendering:pixelated;image-rendering:crisp-edges;display:block}
+canvas#game{image-rendering:pixelated}
+.screen{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;justify-content:safe center;gap:10px;padding:16px;z-index:20;overflow-y:auto;text-align:center;touch-action:pan-y}
+.screen>*{flex-shrink:0}
+.hidden{display:none!important}
+.dim{background:rgba(0,0,0,.82)}
+h1{font-size:clamp(34px,9vw,78px);color:#b3120c;letter-spacing:8px;text-shadow:3px 3px 0 #000,0 0 22px #500}
+h2{font-size:24px;color:#c9402f;letter-spacing:3px}
+button{font-family:inherit;font-size:17px;font-weight:bold;background:rgba(20,10,8,.88);color:#e8dcc8;border:2px solid #6b3a2a;padding:9px 20px;min-width:230px;cursor:pointer;letter-spacing:2px}
+button:hover,button.on{background:#5a120c;border-color:#c9402f}
+.panel{max-width:640px;line-height:1.5;font-size:15px;text-align:left;background:rgba(10,6,4,.9);border:2px solid #4a2a1a;padding:16px}
+#loading{background:#000;z-index:50}
+#loading img{max-width:92vw;max-height:70vh;width:auto;height:70vh;object-fit:contain}
+#barBox{width:min(420px,80vw);height:14px;border:2px solid #777}
+#bar{height:100%;width:0;background:#b3120c}
+#menu{background:linear-gradient(90deg,rgba(0,0,0,.15),rgba(0,0,0,.6),rgba(0,0,0,.15));justify-content:safe center}
+#hud{position:fixed;inset:0;pointer-events:none;z-index:5;text-shadow:1px 1px 0 #000}
+#tasks{position:absolute;left:10px;top:8px;font-size:14px;line-height:1.45;background:rgba(0,0,0,.45);padding:6px 9px;max-width:46vw}
+#tasks .d{color:#6f7f5f;text-decoration:line-through}
+#compass{position:absolute;left:50%;top:8px;transform:translateX(-50%);text-align:center;font-size:12px}
+#arrow{font-size:30px;color:#ffcc55;display:inline-block;line-height:1}
+#stats{position:absolute;right:10px;top:8px;font-size:12px;text-align:right}
+.st{width:110px;height:8px;border:1px solid #888;margin:1px 0 4px auto;background:#000}
+.st i{display:block;height:100%}
+#cross{position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px;background:#ddd;opacity:.7}
+#prompt{position:absolute;left:0;right:0;top:58%;text-align:center;font-size:16px;color:#ffe9a8}
+#msg{position:absolute;left:10%;right:10%;bottom:19%;text-align:center;font-size:17px}
+#act{position:absolute;left:50%;top:67%;transform:translateX(-50%);width:min(300px,70vw);text-align:center;font-size:13px}
+#actBar{position:relative;height:16px;border:2px solid #ccc;background:#111;margin-top:3px}
+#actZone,#actMark{position:absolute;top:0;bottom:0}
+#actZone{background:#3c7a2c}
+#actMark{width:4px;background:#fff}
+#dialog{position:fixed;inset:0;z-index:15;display:flex;align-items:flex-end;justify-content:center;padding:0 10px 4vh}
+#dbox{background:rgba(5,8,5,.93);border:2px solid #6a8a55;padding:14px;width:min(680px,100%);font-size:16px;line-height:1.5;min-height:110px}
+#dname{color:#9fd07a;font-weight:bold}
+#introText{max-width:680px;font-size:17px;line-height:1.6;text-align:left;white-space:pre-wrap;min-height:50vh}
+#noteText{white-space:pre-wrap;background:#cfc3a0;color:#2a1a10;padding:20px;max-width:520px;text-align:left;line-height:1.55;font-size:15px;text-shadow:none}
+#card{background:#000;z-index:30;font-size:20px;line-height:1.7;white-space:pre-line}
+#flash{position:fixed;inset:0;pointer-events:none;z-index:12;background:#700;opacity:0}
+#lockHint{position:fixed;left:0;right:0;top:44%;text-align:center;z-index:11;pointer-events:none;text-shadow:1px 1px 0 #000}
+#mirror{width:min(340px,70vw);image-rendering:pixelated;border:8px solid #3a2416}
+input[type=range]{width:220px;vertical-align:middle}
+select{font-family:inherit;font-size:15px;background:#1a0e0a;color:#eee;padding:4px}
+#mobile{position:fixed;inset:0;z-index:8;touch-action:none}
+#look{position:absolute;inset:0;touch-action:none}
+#joy{position:absolute;left:4vw;bottom:5vh;width:130px;height:130px;border-radius:50%;border:2px solid rgba(255,255,255,.35);background:rgba(0,0,0,.25);touch-action:none}
+#knob{position:absolute;left:38px;top:38px;width:50px;height:50px;border-radius:50%;background:rgba(255,255,255,.35);pointer-events:none}
+#btns{position:absolute;right:8px;bottom:8px;display:grid;grid-template-columns:repeat(3,64px);gap:7px}
+#btns button,#topBtns button{min-width:0;padding:0;height:52px;font-size:11px;letter-spacing:0;border-radius:12px;opacity:.75;touch-action:none}
+#topBtns{position:absolute;right:8px;top:104px;display:flex;flex-direction:column;gap:6px}
+#topBtns button{width:64px;height:36px}
+#rotate{position:fixed;top:40%;left:10%;right:10%;z-index:40;background:#000c;border:1px solid #888;padding:8px;text-align:center;font-size:13px;pointer-events:none}
+@media(max-height:480px){h1{font-size:40px}button{font-size:14px;padding:5px 14px}#tasks{font-size:11px}#btns{grid-template-columns:repeat(3,56px);gap:5px}#btns button{height:42px}#joy{transform:scale(.85)}#topBtns{top:92px;flex-direction:row}}
+
+/* === tata letak mobile === */
+body.mob{--u:clamp(44px,13.5vh,66px);--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px);--sb:env(safe-area-inset-bottom,0px);--st:env(safe-area-inset-top,0px)}
+body.mob #btns{display:block;right:calc(10px + var(--sr));bottom:calc(8px + var(--sb));width:calc(var(--u)*3.6);height:calc(var(--u)*3.6);pointer-events:none}
+body.mob #btns button{position:absolute;width:var(--u);height:var(--u);border-radius:50%;pointer-events:auto;font-size:10px;line-height:1.1}
+body.mob #btns [data-k=fire]{right:0;bottom:calc(var(--u)*1.1);width:calc(var(--u)*1.25);height:calc(var(--u)*1.25);font-size:12px}
+body.mob #btns [data-k=use]{right:calc(var(--u)*1.3);bottom:calc(var(--u)*.3);width:calc(var(--u)*1.15);height:calc(var(--u)*1.15);font-size:13px}
+body.mob #btns [data-k=run]{right:0;bottom:0}
+body.mob #btns [data-k=crouch]{right:calc(var(--u)*2.55);bottom:0}
+body.mob #btns [data-k=aim]{right:calc(var(--u)*1.35);bottom:calc(var(--u)*1.55)}
+body.mob #btns [data-k=stone]{right:0;bottom:calc(var(--u)*2.5)}
+body.mob #btns [data-k=reload]{right:calc(var(--u)*1.25);bottom:calc(var(--u)*2.6)}
+body.mob #btns [data-k=light]{right:calc(var(--u)*2.5);bottom:calc(var(--u)*1.15)}
+body.mob #btns [data-k=gun]{right:calc(var(--u)*2.45);bottom:calc(var(--u)*2.25)}
+#btns button:hover:not(.on){background:rgba(20,10,8,.88)}
+body.mob #joy{left:calc(20px + var(--sl));bottom:calc(16px + var(--sb));transform:none}
+body.mob #tasks{left:calc(8px + var(--sl));top:calc(6px + var(--st));max-width:34vw;font-size:11px}
+body.mob #stats{right:calc(8px + var(--sr));top:calc(6px + var(--st));font-size:10px;width:100px}
+body.mob .st{width:90px;height:6px;margin-bottom:2px}
+body.mob #topBtns{top:calc(6px + var(--st));right:calc(120px + var(--sr));flex-direction:row}
+body.mob #msg{top:28%;bottom:auto;left:24%;right:24%;font-size:14px}
+body.mob #prompt{top:52%;font-size:14px}
+body.mob #act{top:62%;width:220px}
+#rotate{inset:0;display:flex;align-items:center;justify-content:center;background:#000e;pointer-events:auto;padding:30px;font-size:18px}
+#mirror{width:min(340px,70vw,42vh)}
+@media(max-height:480px){#introText{font-size:14px;min-height:0}#dbox{font-size:13px;min-height:0;padding:10px}.panel{font-size:12px;padding:10px}#card{font-size:15px}.screen{gap:6px;padding:10px}}
+</style>
+</head>
+<body>
+<div id="loading" class="screen">
+  <img id="logo" src="Logo.jpg" alt="">
+  <h1 id="logoAlt" class="hidden">EVIL DEER</h1>
+  <div id="barBox"><div id="bar"></div></div>
+  <div id="pct">0%</div>
+</div>
+
+<div id="menu" class="screen hidden">
+  <h1>EVIL DEER</h1>
+  <p>game oleh M.R.F</p>
+  <button data-go="start">MULAI</button>
+  <button data-go="howto">CARA BERMAIN</button>
+  <button data-go="settings">PENGATURAN</button>
+  <button data-go="credits">KREDIT</button>
+</div>
+
+<div id="howto" class="screen dim hidden">
+  <h2>CARA BERMAIN</h2>
+  <div class="panel">
+  <b>PC:</b> WASD gerak · Mouse lihat · Shift lari · C jongkok · E interaksi · F senter · 1 keluarkan/simpan senapan · Klik kanan bidik · Klik kiri tembak/tebas · R isi peluru · Q lempar batu · TAB catatan · ESC jeda<br>
+  <b>Mobile:</b> joystick kiri untuk gerak, geser layar untuk melihat, tombol di kanan untuk aksi. Gunakan mode landscape.<br><br>
+  <b>Bertahan hidup:</b> ikuti daftar tugas dan panah kuning. Berburu: ikuti jejak, jongkok, bidik, tembak.<br>
+  <b>Jika diburu:</b> putus pandangannya, jongkok di dalam semak, masuk lemari, lempar batu, kunci pintu pondok, atau tembak agar ia terhuyung. Dengusan adalah peringatan.<br>
+  <b>Catatan:</b> ada 5 lembar kertas bercahaya (satu baru tiap hari). Mereka menentukan akhir ceritamu.
+  </div>
+  <button data-go="back">KEMBALI</button>
+</div>
+
+<div id="settings" class="screen dim hidden">
+  <h2>PENGATURAN</h2>
+  <label>Volume <input type="range" id="vol" min="0" max="100" value="70"></label>
+  <label>Sensitivitas <input type="range" id="sens" min="20" max="250" value="100"></label>
+  <label>Kontrol Mobile <select id="mob"><option value="auto">Otomatis</option><option value="show">Tampilkan</option><option value="hide">Sembunyikan</option></select></label>
+  <button data-go="back">KEMBALI</button>
+</div>
+
+<div id="credits" class="screen dim hidden">
+  <h2>KREDIT</h2>
+  <p>EVIL DEER<br>game oleh M.R.F</p>
+  <p>Cerita, tekstur, model, dan suara dibuat lewat kode.<br>Mesin 3D: Three.js r128</p>
+  <button data-go="back">KEMBALI</button>
+</div>
+
+<div id="intro" class="screen hidden" style="background:#000">
+  <div id="introText"></div>
+  <button id="skip">LEWATI</button>
+</div>
+
+<div id="hud" class="hidden">
+  <div id="tasks"></div>
+  <div id="compass"><span id="arrow">▲</span><div id="dist"></div></div>
+  <div id="stats">
+    Stamina<div class="st"><i id="sSta" style="background:#8c3"></i></div>
+    Kenyang<div class="st"><i id="sHun" style="background:#c83"></i></div>
+    Hangat<div class="st"><i id="sWar" style="background:#e53"></i></div>
+    <div id="inv"></div>
+  </div>
+  <div id="cross"></div>
+  <div id="prompt"></div>
+  <div id="act" class="hidden"><div id="actText"></div><div id="actBar"><div id="actZone"></div><div id="actMark"></div></div></div>
+  <div id="msg"></div>
+</div>
+
+<div id="mobile" class="hidden">
+  <div id="look"></div>
+  <div id="joy"><div id="knob"></div></div>
+  <div id="btns">
+    <button data-k="reload">Isi Peluru</button><button data-k="stone">Batu</button><button data-k="light">Senter</button><button data-k="gun">Senapan</button>
+    <button data-k="aim">Bidik</button><button data-k="run">Lari</button><button data-k="crouch">Jongkok</button>
+    <button data-k="fire">Tembak</button><button data-k="use" style="grid-column:span 2">Aksi</button>
+  </div>
+  <div id="topBtns"><button data-k="notes">Catatan</button><button data-k="pause">Jeda</button></div>
+</div>
+
+<div id="dialog" class="hidden"><div id="dbox"><div id="dname"></div><div id="dtext"></div><small style="opacity:.6">[E / klik / ketuk untuk lanjut]</small></div></div>
+
+<div id="note" class="screen dim hidden">
+  <h2>CATATAN</h2>
+  <div id="noteList" style="display:flex;gap:6px;flex-wrap:wrap;justify-content:center"></div>
+  <div id="noteText"></div>
+  <button id="noteClose">TUTUP (E / TAB)</button>
+</div>
+
+<div id="pause" class="screen dim hidden">
+  <h2>JEDA</h2>
+  <button data-go="resume">LANJUTKAN</button>
+  <button data-go="settings">PENGATURAN</button>
+  <button data-go="howto">CARA BERMAIN</button>
+  <button data-go="menu">MENU UTAMA</button>
+</div>
+
+<div id="over" class="screen dim hidden">
+  <h1>KAU TERTANGKAP</h1>
+  <p>Mata merah itu adalah hal terakhir yang kau lihat.</p>
+  <button data-go="retry">COBA LAGI</button>
+  <button data-go="menu">MENU UTAMA</button>
+</div>
+
+<div id="ending" class="screen hidden" style="background:#000">
+  <h2 id="endTitle"></h2>
+  <canvas id="mirror" width="96" height="96"></canvas>
+  <div id="endText" style="max-width:620px;line-height:1.6;white-space:pre-line"></div>
+  <button data-go="menu">MENU UTAMA</button>
+</div>
+
+<div id="card" class="screen hidden"></div>
+<div id="flash"></div>
+<div id="lockHint" class="hidden">Klik layar untuk mengunci kursor</div>
+<div id="rotate" class="hidden">Putar perangkat ke mode landscape untuk pengalaman terbaik.</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const rand = (a, b) => a + Math.random() * (b - a);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const dist = (ax, az, bx, bz) => Math.hypot(ax - bx, az - bz);
+const show = (id, v) => $(id).classList.toggle('hidden', !v);
+
+/* ===================== TEKS CERITA ===================== */
+const INTRO = `November 1996.
+Musim berburu rusa di Semenanjung Atas, Michigan.
+
+Namaku Ethan. Umurku empat puluh tiga. Aku tinggal sendirian di pondok kayu di tengah Hutan Hollow Pine.
+
+Teman bicaraku hanya radio CB, dan Walt, penjaga toko di kota.
+
+Orang-orang tua di sini bilang: jangan pernah menembak rusa putih.
+
+Aku tidak pernah percaya cerita orang tua.`;
+
+const NOTES = [
+`HALAMAN 1 — 3 November 1961
+
+Pondok ini murah sekali. Penjualnya tak mau menginap, bahkan semalam.
+
+Di ambang pintu ada goresan setinggi kepalaku... lalu goresan lain, jauh di atasnya.
+
+Istriku bilang itu beruang. Beruang tidak menggores membentuk hitungan.`,
+`HALAMAN 2 — 8 November 1961
+
+Aku menembak yang putih. Ya Tuhan, indah sekali.
+
+Saat kudekati, matanya masih terbuka. Ia tidak menatapku. Ia menatap ke belakangku, ke arah hutan, seperti memanggil seseorang.
+
+Malam ini bangkainya tidak ada. Tidak ada jejak seretan. Hanya jejak kaki. Dua kaki.`,
+`HALAMAN 3 — 10 November 1961
+
+Rusa putih itu adalah penjaga. Yang datang setelahnya adalah apa yang ia jaga agar tetap tidur.
+
+Ia meniru cara kita berdiri. Ia mengetuk seperti tamu.
+
+Ruth membukakan jendela. Aku menguburnya di barat daya, tanpa bisa menemukan seluruhnya.`,
+`HALAMAN 4 — 14 November 1961
+
+Aku sudah menembaknya tiga kali. Ia terhuyung, lalu tertawa dengan suara Ruth.
+
+Peluru hanya membeli waktu. Peluru juga memberinya sesuatu: setiap kebencian yang kau tembakkan menumbuhkan tanduk baru.
+
+Di cermin, dahiku mulai gatal.`,
+`HALAMAN 5 — tanpa tanggal
+
+Bawa tanduk yang putih ke pohon tua. Kembalikan.
+
+JANGAN ANGKAT SENJATAMU. Letakkan di tanah. Ia harus melihat tanganmu kosong.
+
+Aku tidak sanggup. Aku menembak.
+
+Sekarang aku tinggi sekali, dan sangat lapar, dan seseorang baru saja menyalakan lampu di pondokku.`];
+
+const W = 'Walt', E = 'Ethan';
+const RADIO = {
+1: [[W,'...krrsk... Toko Walt, masuk. Itu kau, Ethan? Ganti.'],[E,'Ya. Hari pertama musim buru. Aku dapat satu. Rusa putih, Walt. Putih seluruhnya.'],[W,'...'],[W,'Kau bercanda, kan?'],[E,'Dagingnya enak. Sisanya kugantung di gudang.'],[W,'Ethan, dengar. Nenekku orang sini. Kata dia, yang putih itu bukan untuk dimakan.'],[E,'Nenekmu juga percaya kucing bisa mencuri napas.'],[W,'Kunci pintumu malam ini. Demi aku. Ganti dan selesai.']],
+2: [[E,'Walt, ada jejak mengitari pondokku. Berkali-kali.'],[W,'Jejak apa?'],[E,'Rusa. Tapi... hanya sepasang. Seperti berjalan dengan dua kaki.'],[W,'...krrsk...'],[E,'Dan rusa di padang tadi tidak lari. Mereka cuma menatapku.'],[W,'Pria yang punya pondokmu dulu, Harlan Voss, bilang hal yang sama. Tahun \'61.'],[E,'Apa yang terjadi padanya?'],[W,'Tak pernah ketemu. Cuma istrinya, di kuburan barat daya. Sebagian istrinya.']],
+3: [[W,'Ethan? Syukurlah. Semalam ada yang memanggil di frekuensiku.'],[E,'Siapa?'],[W,'Kau. Suaramu. Minta aku datang ke pondok dan... membuka pintu.'],[E,'Aku tidur semalaman, Walt.'],[W,'Aku tahu. Makanya aku tidak datang.'],[W,'Badai salju datang besok. Jalan akan tertutup. Jangan keluar malam ini.']],
+4: [[W,'...krrsk... than? Kau dengar aku?'],[E,'Radionya kuperbaiki. Ia di luar, Walt. Ia memburuku.'],[W,'Dengar baik-baik. Jalan tertutup, aku tak bisa ke sana.'],[W,'Nenek bilang: ambil tanduk anak yang putih. Ada di tempat ia dibunuh, dibawa, dan ditangisi.'],[W,'Kembalikan ke pohon tua di tenggara. Dan baca apa yang ditinggalkan Voss. Semuanya.'],[E,'Lalu?'],[W,'Lalu kau pilih jadi manusia macam apa. ...Ethan? Ada yang mengetuk tokoku—'],[E,'Walt? WALT!'],[W,'...krrrrrrsk...']]
+};
+const DAYNAME = ['', 'HARI 1 — HIDUP BIASA', 'HARI 2 — TANDA', 'HARI 3 — TEROR', 'HARI 4 — DIBURU', 'HARI 5 — PENEBUSAN'];
+const NIGHTTEXT = ['', 'Pukul dua pagi, kau terbangun.\nRak di gudang berderit tertiup angin.\n\nBangkai rusa putih itu hilang.', 'Kau bermimpi berdiri di padang rumput.\nSemua rusa menunduk kepadamu.\nAtau kepada sesuatu di belakangmu.', 'Sepanjang malam, sesuatu bernapas\ndi balik dinding.\n\nSalju mulai turun.', 'Kau tidur sambil memeluk senapan.\n\nFajar tidak benar-benar datang.'];
+
+/* ===================== AUDIO ===================== */
+const Sfx = {
+  ctx: null, vol: .7,
+  init() {
+    if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    const c = this.ctx = new AC();
+    this.master = c.createGain(); this.master.gain.value = this.vol * 3.2; const cp = c.createDynamicsCompressor(); cp.threshold.value = -16; cp.ratio.value = 8; this.master.connect(cp); cp.connect(c.destination);
+    this.noiseBuf = c.createBuffer(1, c.sampleRate * 2, c.sampleRate);
+    const d = this.noiseBuf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    this.wind = this.loop('lowpass', 420, .08);
+    this.radio = this.loop('bandpass', 2200, 0);
+    this.drone = c.createGain(); this.drone.gain.value = 0; this.drone.connect(this.master);
+    [55, 58.3, 82.6].forEach((f, i) => {
+      const o = c.createOscillator(); o.type = i === 2 ? 'sine' : 'triangle'; o.frequency.value = f;
+      o.connect(this.drone); o.start();
+    });
+  },
+  loop(type, f, v) {
+    const c = this.ctx, s = c.createBufferSource(); s.buffer = this.noiseBuf; s.loop = true;
+    const fl = c.createBiquadFilter(); fl.type = type; fl.frequency.value = f;
+    const g = c.createGain(); g.gain.value = v;
+    s.connect(fl); fl.connect(g); g.connect(this.master); s.start();
+    return { g, fl };
+  },
+  setVol(v) { this.vol = v; if (this.ctx) this.master.gain.value = v * 3.2; },
+  noise(dur, type, f, v, delay = 0) {
+    const c = this.ctx; if (!c) return;
+    const t = c.currentTime + delay, s = c.createBufferSource(); s.buffer = this.noiseBuf;
+    const fl = c.createBiquadFilter(); fl.type = type; fl.frequency.value = f;
+    const g = c.createGain(); g.gain.setValueAtTime(Math.max(v, .0002), t); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    s.connect(fl); fl.connect(g); g.connect(this.master); s.start(t, Math.random()); s.stop(t + dur + .05);
+  },
+  tone(f1, f2, dur, type, v, delay = 0) {
+    const c = this.ctx; if (!c) return;
+    const t = c.currentTime + delay, o = c.createOscillator(), g = c.createGain();
+    o.type = type; o.frequency.setValueAtTime(f1, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f2), t + dur);
+    g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(v, t + .01); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    o.connect(g); g.connect(this.master); o.start(t); o.stop(t + dur + .05);
+  },
+  step(snow) { this.noise(.09, snow ? 'highpass' : 'lowpass', snow ? 2500 : 700, snow ? .09 : .2); },
+  axe() { this.noise(.15, 'lowpass', 1500, .7); this.tone(180, 60, .2, 'square', .2); },
+  shot() { this.noise(.7, 'lowpass', 2600, 1); this.tone(140, 30, .5, 'sawtooth', .6); },
+  click() { this.noise(.04, 'highpass', 3000, .3); },
+  bird() { const f = rand(2200, 3800); for (let i = 0; i < 3; i++) this.tone(f, f * rand(.7, 1.3), .09, 'sine', .04, i * .13); },
+  snort() { [0, .7, 1.7].forEach(d => { this.noise(.55, 'bandpass', 320, 1, d); this.tone(95, 50, .5, 'sawtooth', .18, d); }); },
+  knock() { [0, .28, .56].forEach(d => { this.noise(.08, 'lowpass', 900, .9, d); this.tone(170, 90, .1, 'triangle', .4, d); }); },
+  heart(v) { this.tone(70, 35, .13, 'sine', v); this.tone(60, 30, .13, 'sine', v * .7, .2); },
+  scare() { [220, 233, 466, 940, 1310].forEach(f => this.tone(f, f * .4, 1.4, 'sawtooth', .22)); this.noise(1.2, 'bandpass', 1200, 1); },
+  ding() { this.tone(520, 520, .25, 'triangle', .12); this.tone(780, 780, .3, 'triangle', .08, .08); }
+};
+
+/* ===================== RENDERER PSX ===================== */
+if (!window.THREE) {
+  document.body.innerHTML = '<p style="padding:30px">Three.js gagal dimuat. Sambungkan internet lalu muat ulang halaman.</p>';
+  throw new Error('Three.js tidak tersedia');
+}
+const renderer = new THREE.WebGLRenderer({ antialias: false });
+renderer.setPixelRatio(1);
+renderer.domElement.id = 'game';
+document.body.prepend(renderer.domElement);
+const cvs = renderer.domElement;
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x222a33);
+scene.fog = new THREE.Fog(0x222a33, 4, 50);
+const camera = new THREE.PerspectiveCamera(70, 1, .1, 200);
+camera.rotation.order = 'YXZ';
+scene.add(camera);
+const rt = new THREE.WebGLRenderTarget(320, 240, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
+const postScene = new THREE.Scene();
+const postCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+const postMat = new THREE.ShaderMaterial({
+  uniforms: { t: { value: rt.texture }, time: { value: 0 }, red: { value: 0 } },
+  vertexShader: 'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}',
+  fragmentShader: `uniform sampler2D t;uniform float time,red;varying vec2 v;
+  float b2(vec2 a){a=floor(a);return fract(a.x/2.+a.y*a.y*.75);}
+  void main(){vec3 c=texture2D(t,v).rgb;
+  float n=fract(sin(dot(v*vec2(431.,277.)+fract(time),vec2(12.9898,78.233)))*43758.5453);
+  c+=(n-.5)*.07;
+  float d=distance(v,vec2(.5));c*=1.-smoothstep(.35,.85,d)*.75;
+  c.r+=red*d*.7;c.gb*=1.-red*d;
+  float b=b2(.5*gl_FragCoord.xy)*.25+b2(gl_FragCoord.xy);
+  c=floor(clamp(c,0.,1.)*31.+b)/31.;gl_FragColor=vec4(c,1.);}`
+});
+postScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), postMat));
+function resize() {
+  const w = Math.round(240 * innerWidth / Math.max(1, innerHeight));
+  renderer.setSize(w, 240, false);
+  rt.setSize(w, 240);
+  camera.aspect = w / 240; camera.updateProjectionMatrix();
+  vmCam.aspect = w / 240; vmCam.updateProjectionMatrix();
+  show('rotate', isMobile() && innerHeight > innerWidth);
+}
+
+/* ===================== TEKSTUR & MATERIAL ===================== */
+function makeTex(base, vary, draw) {
+  const c = document.createElement('canvas'); c.width = c.height = 64;
+  const g = c.getContext('2d');
+  for (let y = 0; y < 64; y += 2) for (let x = 0; x < 64; x += 2) {
+    const k = rand(-vary, vary);
+    g.fillStyle = `rgb(${base[0] + k | 0},${base[1] + k | 0},${base[2] + k | 0})`;
+    g.fillRect(x, y, 2, 2);
+  }
+  if (draw) draw(g);
+  const t = new THREE.CanvasTexture(c);
+  t.magFilter = t.minFilter = THREE.NearestFilter; t.generateMipmaps = false;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  return t;
+}
+const stripes = (color, n, vertical) => g => {
+  g.fillStyle = color;
+  for (let i = 0; i < n; i++) vertical ? g.fillRect(rand(0, 62), rand(0, 40), 2, rand(10, 30)) : g.fillRect(0, i * 64 / n, 64, 2);
+};
+const TEX = {
+  bark: makeTex([70, 48, 32], 14, stripes('#24170e', 40, true)),
+  leaf: makeTex([30, 58, 36], 18, stripes('#0f2414', 60, true)),
+  ground: makeTex([62, 60, 36], 16),
+  path: makeTex([104, 82, 54], 14),
+  snow: makeTex([200, 206, 216], 14),
+  plank: makeTex([112, 76, 45], 10, stripes('#35200f', 6)),
+  roof: makeTex([60, 36, 30], 10, stripes('#1c0f0c', 9)),
+  stone: makeTex([100, 100, 98], 26),
+  metal: makeTex([95, 70, 55], 22),
+  white: makeTex([196, 190, 172], 22, stripes('#8a8270', 40, true)),
+  brown: makeTex([124, 88, 54], 14, stripes('#60402a', 30, true)),
+  water: makeTex([34, 62, 80], 10, stripes('#4a7080', 8)),
+  meat: makeTex([150, 60, 50], 25),
+  bush: makeTex([44, 72, 30], 30)
+};
+function psx(mat) {
+  mat.onBeforeCompile = sh => {
+    sh.vertexShader = sh.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
+    if(gl_Position.w>0.0){vec2 sr=vec2(160.0,120.0);
+    gl_Position.xy=floor(gl_Position.xy/gl_Position.w*sr+0.5)/sr*gl_Position.w;}`);
+  };
+  return mat;
+}
+const phong = (map, color = 0xffffff, extra) => psx(new THREE.MeshPhongMaterial(Object.assign({ map, color, shininess: 0, specular: 0, flatShading: true }, extra)));
+const basic = (color, extra) => psx(new THREE.MeshBasicMaterial(Object.assign({ color }, extra)));
+const M = {
+  bark: phong(TEX.bark), leaf: phong(TEX.leaf), plank: phong(TEX.plank), roof: phong(TEX.roof), stone: phong(TEX.stone),
+  metal: phong(TEX.metal), white: phong(TEX.white), brown: phong(TEX.brown), water: phong(TEX.water), meat: phong(TEX.meat),
+  bush: phong(TEX.bush), dark: phong(null, 0x14100c), bone: phong(TEX.white, 0xe8e0c8), rot: phong(TEX.meat, 0x608040),
+  paper: basic(0xe8d890), red: basic(0xff1500, { fog: false }), glow: basic(0xff8020), part: basic(0x60d0c0)
+};
+const boxGeo = new THREE.BoxGeometry(1, 1, 1);
+function box(w, h, d, m, x, y, z, parent = scene) {
+  const o = new THREE.Mesh(boxGeo, m); o.scale.set(w, h, d); o.position.set(x, y, z); parent.add(o); return o;
+}
+function group(x = 0, y = 0, z = 0, parent = scene) { const g = new THREE.Group(); g.position.set(x, y, z); parent.add(g); return g; }
+
+/* ===================== DUNIA ===================== */
+const circles = [], boxes = [], losBoxes = [];
+const wall = (x1, z1, x2, z2) => { const b = { x1, z1, x2, z2 }; boxes.push(b); losBoxes.push(b); return b; };
+const P = {
+  wood: [9, 3], well: [-10, 6], shed: [14, -9], meadow: [40, -30], tower: [-55, -45], tree: [48, 50], grave: [-25, 42],
+  stove: [-3.9, -2.9], bed: [3.6, -2.4], radio: [-3.9, 2.6], closet: [4.2, 3], table: [-1.6, -2.9], door: [0, 4]
+};
+const traps = [[-20, -26], [22, 30], [-30, 14]];
+const bushes = [[6, 14], [-12, 18], [14, 22], [28, 30], [38, 41], [-14, -14], [-28, -22], [-45, -36], [-50, -52], [-62, -40], [-52, -35],
+  [20, -18], [30, -10], [-18, 34], [-6, -20], [34, 22], [-44, -20], [22, 8], [-22, 4], [55, 38], [10, -30], [-33, -38]];
+const CAMPS = [[18, 24], [-30, -16], [-44, 4]], BERRY = [[-14, 14], [20, -6], [32, 12], [-26, 30]], TRUCK = [-18, 24];
+const SIGNS = [[2.6, 15, 'Utara: Pohon Tua. Barat: Menara Pengintai.'], [19, 30, 'DILARANG MENEMBAK RUSA PUTIH. (Coretan: "Terlambat.")'], [-36, -12, 'Menara 40 m. Coretan: "Jangan turun kalau ia di bawah."'], [-22, 40, 'Di sini terbaring mereka yang tidak percaya.']];
+const CLEAR = [...CAMPS, ...BERRY, TRUCK, ...SIGNS];
+const paths = [[0, 6, 9, 5], [0, 6, -10, 7], [0, 6, 0, 16], [0, 16, 22, 30], [22, 30, 48, 50], [0, 16, -25, 42], [9, 3, 14, -3], [14, -3, 26, -18], [26, -18, 40, -30],
+  [0, 16, -20, 10], [-20, 10, -38, -10], [-38, -10, -55, -45], [14, -3, -6, -12], [-6, -12, -20, -26]];
+function segDist(px, pz, s) {
+  const [ax, az, bx, bz] = s, dx = bx - ax, dz = bz - az;
+  const t = clamp(((px - ax) * dx + (pz - az) * dz) / (dx * dx + dz * dz), 0, 1);
+  return dist(px, pz, ax + dx * t, az + dz * t);
+}
+const inCabin = (x, z) => x > -5 && x < 5 && z > -4 && z < 4;
+
+const hemi = new THREE.HemisphereLight(0x8899aa, 0x332a20, .8); scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xffeecc, .6); sun.position.set(30, 50, 20); scene.add(sun);
+const flash = new THREE.SpotLight(0xfff0c8, 0, 34, .52, .55, 1);
+flash.position.set(.15, -.1, 0); camera.add(flash); camera.add(flash.target); flash.target.position.set(0, 0, -3);
+const lamp = new THREE.PointLight(0xffa050, .7, 9, 1); lamp.position.set(0, 2.5, 0); scene.add(lamp);
+const fire = new THREE.PointLight(0xff6010, 0, 10, 1); fire.position.set(-3.5, 1.1, -2.6); scene.add(fire);
+
+const groundMat = phong(TEX.ground.clone()), pathMat = phong(TEX.path);
+const gTex = TEX.ground.clone(), sTex = TEX.snow.clone();
+[gTex, sTex].forEach(t => { t.needsUpdate = true; t.repeat.set(70, 70); });
+groundMat.map = gTex;
+let door, doorBox, stoveFire, carcassRack, meatOnStove, meatOnTable, doorState = 'closed';
+
+let fireLight = null;
+function buildCabin() {
+  const h = 3;
+  box(10, .1, 8, M.plank, 0, .01, 0);
+  box(10.4, .15, 8.4, M.plank, 0, h + .07, 0);
+  const vis = (x1, z1, x2, z2, y1, y2) => box(x2 - x1, y2 - y1, z2 - z1, M.plank, (x1 + x2) / 2, (y1 + y2) / 2, (z1 + z2) / 2);
+  vis(-5.15, -4.15, 5.15, -3.85, 0, h); wall(-5.15, -4.15, 5.15, -3.85);
+  for (const x of [-5, 5]) {
+    vis(x - .15, -3.85, x + .15, -.9, 0, h); vis(x - .15, .9, x + .15, 3.85, 0, h);
+    vis(x - .15, -.9, x + .15, .9, 0, 1.1); vis(x - .15, -.9, x + .15, .9, 2.3, h);
+    box(.36, .08, 1.8, M.dark, x, 1.7, 0); box(.36, 1.2, .08, M.dark, x, 1.7, 0);
+    wall(x - .15, -3.85, x + .15, 3.85);
+  }
+  vis(-5.15, 3.85, -.85, 4.15, 0, h); vis(.85, 3.85, 5.15, 4.15, 0, h); vis(-.85, 3.85, .85, 4.15, 2.45, h);
+  wall(-5.15, 3.85, -.85, 4.15); wall(.85, 3.85, 5.15, 4.15);
+  door = group(-.85, 0, 4); box(1.7, 2.45, .12, M.roof, .85, 1.22, 0, door); box(.12, .12, .2, M.metal, 1.5, 1.2, 0, door);
+  doorBox = wall(-.85, 3.9, .85, 4.1);
+  for (const s of [-1, 1]) { const r = box(11, .2, 5, M.roof, 0, 3.95, s * 2.15); r.rotation.x = s * .4; }
+  box(.7, 1.8, .7, M.stone, -3.9, 4.6, -2.9);
+  // kompor
+  box(1.2, .9, .9, M.metal, -4, .45, -3.2); box(.2, 2.2, .2, M.metal, -4.35, 2, -3.5);
+  stoveFire = box(.5, .3, .05, M.glow, -4, .45, -2.73);
+  meatOnStove = box(.35, .12, .3, M.meat, -3.9, .97, -3.1);
+  wall(-4.7, -3.85, -3.35, -2.75);
+  // ranjang
+  box(1.7, .4, 2.4, M.plank, 3.9, .3, -2.6); box(1.6, .2, 2.3, M.brown, 3.9, .6, -2.6); box(1.2, .2, .5, M.bone, 3.9, .78, -3.5);
+  wall(3, -3.85, 4.85, -1.4);
+  // radio
+  box(1.1, .1, 1.4, M.plank, -4.3, .85, 2.6); box(.1, .85, .1, M.plank, -3.85, .42, 2); box(.1, .85, .1, M.plank, -3.85, .42, 3.2);
+  box(.5, .4, .7, M.dark, -4.4, 1.1, 2.6); box(.05, .1, .1, M.red, -4.13, 1.2, 2.4); box(.04, .5, .04, M.metal, -4.5, 1.5, 2.9);
+  wall(-4.85, 1.9, -3.8, 3.3);
+  // meja
+  box(1.6, .1, .9, M.plank, -1.6, .85, -3.35); box(.15, .85, .15, M.plank, -2.3, .42, -3.2); box(.15, .85, .15, M.plank, -.9, .42, -3.2);
+  meatOnTable = box(.35, .12, .3, M.meat, -1.6, .97, -3.3);
+  wall(-2.4, -3.85, -.8, -2.9);
+  // lemari (tanpa collider supaya bisa dimasuki)
+  box(.1, 2.3, 1.2, M.roof, 4.8, 1.15, 3.1); box(.8, 2.3, .1, M.roof, 4.4, 1.15, 2.45); box(.8, .1, 1.3, M.roof, 4.4, 2.35, 3.1); box(.08, 2.2, .3, M.roof, 4.02, 1.15, 3.7);
+  // cermin & rak
+  box(.9, 1.2, .06, M.plank, .9, 1.7, -3.82); box(.75, 1.05, .08, M.water, .9, 1.7, -3.81);
+  box(1.4, .08, .5, M.plank, 2.2, 1.1, -3.6);
+  // dinding balok, kasau, karpet
+  for (let y = .25; y < 3; y += .42) {
+    box(9.7, .07, .06, M.bark, 0, y, -3.82);
+    for (const x of [-2.9, 2.9]) box(4.1, .07, .06, M.bark, x, y, 3.82);
+    for (const x of [-4.82, 4.82]) for (const z of [-2.4, 2.4]) box(.06, .07, 2.8, M.bark, x, y, z);
+  }
+  for (let x = -4; x <= 4; x += 2) box(.2, .18, 7.7, M.bark, x, 2.88, 0);
+  box(3.2, .02, 2.2, M.red, 0, .075, 0); box(2.7, .02, 1.7, M.brown, 0, .09, 0);
+  // perapian
+  box(1.5, .2, .55, M.stone, 2.2, .1, 3.55); for (const x of [1.55, 2.85]) box(.25, 1.1, .5, M.stone, x, .65, 3.6);
+  box(1.7, .18, .65, M.plank, 2.2, 1.28, 3.55); box(.9, 1.6, .3, M.stone, 2.2, 2.15, 3.7);
+  box(.9, .12, .2, M.bark, 2.2, .26, 3.65); box(.5, .35, .08, M.glow, 2.2, .48, 3.75); box(.22, .55, .06, M.glow, 2.1, .55, 3.78);
+  wall(1.4, 3.3, 3, 3.85);
+  fireLight = new THREE.PointLight(0xff7a30, .8, 7); fireLight.position.set(2.2, .9, 3); scene.add(fireLight);
+  // kursi
+  box(.8, .12, .8, M.plank, -3.1, .5, .2); box(.12, 1, .8, M.plank, -3.5, 1, .2); box(.6, .1, .7, M.red, -3.05, .6, .2);
+  for (const x of [-3.4, -2.8]) for (const z of [-.1, .5]) box(.1, .5, .1, M.dark, x, .25, z);
+  wall(-3.55, -.2, -2.7, .6);
+  // tirai dan selimut
+  for (const x of [-4.78, 4.78]) { box(.08, .12, 2.3, M.dark, x, 2.4, 0); for (const z of [-1, 1]) box(.06, 1.35, .35, M.red, x, 1.68, z); }
+  box(1.65, .08, 1.3, M.red, 3.9, .73, -2.1);
+  // kepala rusa, tanduk, rak senapan, peta, rak, mantel
+  box(.7, .8, .08, M.plank, -.4, 2.1, -3.8); box(.3, .4, .45, M.brown, -.4, 2.05, -3.55); box(.18, .18, .25, M.bone, -.4, 1.92, -3.28);
+  makeAntlers(group(-.4, 2.3, -3.6), M.bone, .45); makeAntlers(group(-2.6, 2.2, 3.75), M.bone, .4);
+  for (const y of [1.5, 1.8]) { box(1.5, .05, .05, M.metal, -2.6, y, 3.76); box(.5, .09, .06, M.plank, -2, y, 3.76); }
+  box(1.1, .8, .03, M.paper, -2.7, 1.8, -3.8);
+  for (const y of [1.6, 2.1]) { box(1.3, .06, .3, M.plank, 2.3, y, -3.68); for (let i = 0; i < 5; i++) box(.14, .2 + (i % 2) * .08, .14, i % 2 ? M.metal : M.brown, 1.85 + i * .23, y + .15, -3.66); }
+  box(.9, .08, .08, M.dark, -1.6, 1.9, 3.8); box(.45, .9, .14, M.brown, -1.8, 1.45, 3.74); box(.35, .7, .12, M.dark, -1.35, 1.55, 3.74);
+  for (const [x, y, z] of [[-1.1, 1.05, -3.45], [-4.4, 1.5, 1.95]]) box(.14, .24, .14, M.glow, x, y, z);
+  const oil = new THREE.PointLight(0xffc070, .6, 6); oil.position.set(-2, 2.3, -1); scene.add(oil);
+}
+
+function buildPlaces() {
+  // kayu
+  const [wx, wz] = P.wood;
+  for (let i = 0; i < 12; i++) { const l = new THREE.Mesh(new THREE.CylinderGeometry(.22, .22, 1.6, 6), M.bark); l.rotation.x = Math.PI / 2; l.position.set(wx + 1 + (i % 4) * .46, .22 + (i / 4 | 0) * .4, wz); scene.add(l); }
+  wall(wx + .7, wz - .8, wx + 2.7, wz + .8);
+  box(.6, .6, .6, M.bark, wx, .3, wz); box(.08, .7, .08, M.plank, wx, .9, wz).rotation.z = .5; box(.3, .2, .08, M.metal, wx - .14, .75, wz);
+  // sumur
+  const [ux, uz] = P.well;
+  const ring = new THREE.Mesh(new THREE.CylinderGeometry(1, 1.1, 1, 8, 1, true), phong(TEX.stone, 0xffffff, { side: THREE.DoubleSide })); ring.position.set(ux, .5, uz); scene.add(ring);
+  box(1.6, .05, 1.6, M.water, ux, .25, uz); box(.15, 2.4, .15, M.plank, ux - 1, 1.2, uz); box(.15, 2.4, .15, M.plank, ux + 1, 1.2, uz); box(2.6, .15, 1.4, M.roof, ux, 2.45, uz);
+  circles.push({ x: ux, z: uz, r: 1.15 });
+  // gudang
+  const [sx, sz] = P.shed;
+  box(5, 2.8, .2, M.plank, sx, 1.4, sz - 2); box(.2, 2.8, 4, M.plank, sx - 2.5, 1.4, sz); box(.2, 2.8, 4, M.plank, sx + 2.5, 1.4, sz); box(5.6, .2, 4.8, M.roof, sx, 2.9, sz);
+  wall(sx - 2.6, sz - 2.1, sx + 2.6, sz - 1.9); wall(sx - 2.6, sz - 2, sx - 2.4, sz + 2); wall(sx + 2.4, sz - 2, sx + 2.6, sz + 2);
+  box(.8, .5, .5, M.metal, sx + 1.7, .25, sz - 1.4); box(.3, .1, .2, M.glow, sx + 1.7, .55, sz - 1.4);
+  box(3, .12, .12, M.plank, sx - .4, 2.3, sz - .6);
+  carcassRack = group(sx - .6, 1.45, sz - .6); box(.6, 1.2, .5, M.white, 0, 0, 0, carcassRack); box(.3, .4, .35, M.white, 0, -.8, 0, carcassRack);
+  // menara pengintai
+  const [tx, tz] = P.tower;
+  for (const a of [-1.8, 1.8]) for (const b of [-1.8, 1.8]) { box(.3, 9, .3, M.plank, tx + a, 4.5, tz + b); circles.push({ x: tx + a, z: tz + b, r: .3 }); }
+  box(5.4, .25, 5.4, M.plank, tx, 8.5, tz); box(6, .3, 6, M.roof, tx, 11.85, tz);
+  for (const s of [-2.6, 2.6]) {
+    box(5.4, 1, .2, M.plank, tx, 9.1, tz + s); box(5.4, .6, .2, M.plank, tx, 11.4, tz + s);
+    box(.2, 1, 5.4, M.plank, tx + s, 9.1, tz); box(.2, .6, 5.4, M.plank, tx + s, 11.4, tz);
+    for (const q of [-2.6, 0, 2.6]) { box(.18, 1.6, .18, M.dark, tx + q, 10.4, tz + s); box(.18, 1.6, .18, M.dark, tx + s, 10.4, tz + q); }
+  }
+  for (const a of [-.4, .4]) box(.1, 9, .1, M.dark, tx + a, 4.5, tz + 2.75);
+  for (let y = .4; y < 8.6; y += .45) box(.8, .07, .07, M.plank, tx, y, tz + 2.75);
+  box(1.4, .1, .7, M.plank, tx - 1.6, 9.4, tz - 2.1); box(.5, .35, .3, M.dark, tx - 1.8, 9.63, tz - 2.2); box(.08, .08, .05, M.red, tx - 1.65, 9.68, tz - 2.03);
+  box(.8, .35, 1.8, M.brown, tx + 2, 8.82, tz + 1.2); box(1.3, .9, .05, M.paper, tx + .8, 10, tz - 2.47); box(.7, 1.5, .5, M.metal, tx + 2.1, 9.4, tz - 2.1);
+  box(.18, .25, .18, M.glow, tx - 1.1, 9.6, tz - 2.1);
+  const tl = new THREE.PointLight(0xffaa55, .9, 9); tl.position.set(tx, 10.9, tz); scene.add(tl);
+  for (let y = 2; y < 8; y += 2.5) { box(3.6, .12, .12, M.plank, tx, y, tz - 1.8); box(.12, .12, 3.6, M.plank, tx - 1.8, y, tz); }
+  box(.05, 4, .05, M.metal, tx, 13, tz); box(.2, .2, .2, M.red, tx, 15, tz);
+  box(1.4, .8, .9, M.metal, tx + 5, .4, tz - 3); circles.push({ x: tx + 5, z: tz - 3, r: .8 });
+  // pohon tua
+  const [ox, oz] = P.tree, ot = group(ox, 0, oz);
+  const tr = new THREE.Mesh(new THREE.CylinderGeometry(1, 2, 10, 7), M.bark); tr.position.y = 5; ot.add(tr);
+  for (let i = 0; i < 9; i++) { const br = group(0, 5 + i * .6, 0, ot); br.rotation.y = i * 2.4; const a = box(5, .4, .4, M.bark, 2.8, .8, 0, br); a.rotation.z = .4; box(.2, 2, .2, M.bark, 4, 2, 0, br).rotation.z = -.5; box(.1, .7, .1, M.bone, 4.6, .9, 0, br); }
+  circles.push({ x: ox, z: oz, r: 2 });
+  for (let i = 0; i < 14; i++) box(.5, rand(.3, 1), .5, M.stone, ox + Math.cos(i * .449) * 7, .3, oz + Math.sin(i * .449) * 7);
+  // makam
+  const [gx, gz] = P.grave;
+  for (let i = 0; i < 6; i++) { const x = gx - 3 + (i % 3) * 3, z = gz - 1.5 + (i / 3 | 0) * 3.5; box(.8, 1, .2, M.stone, x, .5, z).rotation.z = rand(-.15, .15); box(.9, .15, 1.6, M.path || pathMat, x, .07, z + 1); circles.push({ x, z, r: .45 }); }
+  for (let i = -6; i <= 6; i += 1.5) { box(.12, .9, .12, M.plank, gx + i, .45, gz - 4); }
+  // sungai & jembatan
+  const river = new THREE.Mesh(new THREE.PlaneGeometry(6, 170, 2, 60), M.water); river.rotation.x = -Math.PI / 2; river.position.set(-38, .06, 0); scene.add(river);
+  box(7, .12, 3, M.plank, -38, .12, -10);
+  for (let i = 0; i < 90; i++) { const z = rand(-78, 78), s = i % 2 ? 3.2 : -3.2; box(rand(.3, .9), rand(.2, .5), rand(.3, .9), M.stone, -38 + s + rand(-.3, .3), .15, z); }
+  // jalan
+  for (const s of paths) {
+    const [ax, az, bx, bz] = s, len = dist(ax, az, bx, bz);
+    const g = new THREE.PlaneGeometry(2, len + 1, 1, Math.ceil(len / 2)); g.rotateX(-Math.PI / 2);
+    const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setY(i, uv.getY(i) * len / 2);
+    const m = new THREE.Mesh(g, pathMat); m.position.set((ax + bx) / 2, .025 + Math.random() * .015, (az + bz) / 2); m.rotation.y = Math.atan2(bx - ax, bz - az); scene.add(m);
+  }
+}
+
+function buildNature() {
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(190, 190, 70, 70), groundMat);
+  ground.rotation.x = -Math.PI / 2; scene.add(ground);
+  const clear = [[0, 2, 15], [6, 16, 7], [...P.meadow, 19], [...P.tower, 10], [...P.tree, 12], [...P.grave, 9], [...P.shed, 6], [...P.well, 4], ...traps.map(t => [...t, 3])];
+  const spots = [];
+  for (let x = -86; x <= 86; x += 4.6) for (let z = -86; z <= 86; z += 4.6) {
+    const px = x + rand(-1.6, 1.6), pz = z + rand(-1.6, 1.6);
+    if (clear.some(c => dist(px, pz, c[0], c[1]) < c[2])) continue;
+    if (Math.abs(px + 38) < 4.5 || paths.some(s => segDist(px, pz, s) < 2.6)) continue;
+    if (bushes.some(b => dist(px, pz, b[0], b[1]) < 2)) continue;
+    if (CLEAR.some(c => dist(px, pz, c[0], c[1]) < 3.2)) continue;
+    spots.push([px, pz, rand(.75, 1.35)]);
+  }
+  const inst = (geo, mat, list, y) => {
+    const m = new THREE.InstancedMesh(geo, mat, list.length), o = new THREE.Object3D();
+    list.forEach((s, i) => { o.position.set(s[0], y * s[2], s[1]); o.scale.setScalar(s[2]); o.rotation.y = i * 1.7; o.updateMatrix(); m.setMatrixAt(i, o.matrix); });
+    m.frustumCulled = false; scene.add(m); return m;
+  };
+  inst(new THREE.CylinderGeometry(.18, .34, 4, 5), M.bark, spots, 2);
+  inst(new THREE.ConeGeometry(2, 3.6, 6), M.leaf, spots, 4.2);
+  inst(new THREE.ConeGeometry(1.35, 3.2, 6), M.leaf, spots, 6.2);
+  spots.forEach(s => circles.push({ x: s[0], z: s[1], r: .4 * s[2] }));
+  const bg = new THREE.IcosahedronGeometry(1.25, 0);
+  inst(bg, M.bush, bushes.map(b => [b[0], b[1], 1]), .6);
+  const tufts = [];
+  for (let i = 0; i < 700; i++) { const x = rand(-75, 75), z = rand(-75, 75); if (!inCabin(x, z) && Math.abs(x + 38) > 3.5) tufts.push([x, z, rand(.6, 1.6)]); }
+  inst(new THREE.ConeGeometry(.18, .5, 3), M.bush, tufts, .2);
+}
+
+/* ===================== HEWAN & MONSTER ===================== */
+function makeAntlers(parent, m, s) {
+  for (const k of [-1, 1]) {
+    const a = group(k * .15 * s, .2 * s, 0, parent); a.rotation.z = -k * .75;
+    box(.07 * s, .9 * s, .07 * s, m, 0, .45 * s, 0, a);
+    const b = group(0, .85 * s, 0, a); b.rotation.z = k * .55; box(.06 * s, .7 * s, .06 * s, m, 0, .35 * s, 0, b);
+    for (const [p, y, len] of [[a, .35, .45], [a, .65, .5], [b, .3, .4], [b, .55, .3]]) {
+      const t = group(0, y * s, 0, p); t.rotation.z = -k * .9; t.rotation.x = rand(-.4, .4); box(.045 * s, len * s, .045 * s, m, 0, len * s / 2, 0, t);
+    }
+  }
+}
+function makeDeer(m) {
+  const g = group(), legs = [];
+  box(.6, .65, 1.3, m, 0, 1.15, 0, g);
+  const neck = box(.25, .75, .28, m, 0, 1.6, .68, g); neck.rotation.x = .5;
+  const head = group(0, 2, .92, g); box(.3, .3, .42, m, 0, 0, 0, head); box(.18, .17, .25, m, 0, -.05, .3, head);
+  box(.05, .05, .02, M.dark, -.1, .05, .215, head); box(.05, .05, .02, M.dark, .1, .05, .215, head);
+  box(.08, .08, .05, M.dark, 0, -.02, .43, head); makeAntlers(head, M.bone, .5);
+  for (const [x, z] of [[-.2, .48], [.2, .48], [-.2, -.48], [.2, -.48]]) { const l = group(x, .9, z, g); box(.14, .9, .14, m, 0, -.45, 0, l); legs.push(l); }
+  box(.15, .25, .12, M.bone, 0, 1.35, -.68, g);
+  return { g, legs, head };
+}
+function makeEvilHead(parent) {
+  const h = group(0, 0, 0, parent);
+  box(.46, .5, .55, M.bone, 0, 0, 0, h); box(.28, .28, .55, M.bone, 0, -.1, .48, h); box(.26, .1, .5, M.white, 0, -.36, .42, h);
+  for (const k of [-1, 1]) {
+    box(.14, .13, .06, M.dark, k * .13, .06, .265, h); box(.07, .07, .04, M.red, k * .13, .06, .3, h);
+    box(.1, .3, .06, M.white, k * .3, .2, -.1, h).rotation.z = -k * .8;
+  }
+  for (let i = -2; i <= 2; i++) box(.035, .09, .035, M.bone, i * .055, -.27, .7, h);
+  box(.2, .08, .05, M.dark, 0, -.08, .76, h);
+  makeAntlers(h, M.bone, 1.15);
+  return h;
+}
+function makeMonster() {
+  const g = group(), hips = group(0, 2.2, -.3, g), torso = group(0, 0, 0, hips), legs = [];
+  box(.55, .55, 1.9, M.white, 0, 0, .85, torso);
+  box(.75, .75, .8, M.white, 0, .02, 1.45, torso);
+  for (let i = 0; i < 7; i++) box(.1, .16, .1, M.bone, 0, .36, .1 + i * .24, torso);
+  for (let i = 0; i < 4; i++) box(.6, .06, .07, M.dark, 0, -.1, .55 + i * .18, torso);
+  const neck = group(0, .1, 1.75, torso); box(.25, .25, .8, M.white, 0, 0, .35, neck);
+  const head = group(0, 0, .8, neck); makeEvilHead(head);
+  const leg = (parent, x, y, z, front) => {
+    const up = group(x, y, z, parent); box(.19, 1.2, .2, M.white, 0, -.55, 0, up);
+    const low = group(0, -1.1, 0, up); box(.12, 1.15, .13, M.white, 0, -.55, 0, low); box(.17, .16, .24, M.dark, 0, -1.08, .04, low);
+    legs.push({ up, low, front });
+  };
+  leg(torso, -.42, 0, 1.55, true); leg(torso, .42, 0, 1.55, true); leg(hips, -.3, 0, 0, false); leg(hips, .3, 0, 0, false);
+  g.visible = false;
+  return { g, hips, torso, neck, head, legs, stand: 1, phase: 0 };
+}
+function animMonster(mo, dt, speed, biped) {
+  mo.stand += ((biped ? 1 : 0) - mo.stand) * Math.min(1, dt * 4);
+  mo.phase += dt * speed * 1.7;
+  const s = mo.stand, lean = -1.35 * s;
+  mo.torso.rotation.x = lean;
+  mo.neck.rotation.x = -.35 * (1 - s) + .55 * s;
+  mo.head.rotation.x = -mo.torso.rotation.x - mo.neck.rotation.x + .15 + Math.sin(performance.now() / 700) * .06;
+  mo.head.rotation.z = Math.sin(performance.now() / 1100) * .12 * s;
+  mo.legs.forEach((l, i) => {
+    const sw = speed > .1 ? Math.sin(mo.phase + [0, 3.14, 3.6, .5][i]) * .55 : 0;
+    l.up.rotation.x = (l.front ? -lean + sw * (1 - s * .7) - .12 * s : sw - .3);
+    l.low.rotation.x = l.front ? (speed > .1 ? Math.max(0, -sw) * .8 : 0) - .15 * s : .55 + Math.max(0, sw) * .6;
+  });
+  mo.hips.position.y = 2.15 + (speed > .1 ? Math.abs(Math.sin(mo.phase)) * .14 : 0);
+}
+
+/* ===================== VIEWMODEL ===================== */
+const vmScene = new THREE.Scene(), vmCam = new THREE.PerspectiveCamera(60, 1, .05, 10);
+const vmHemi = new THREE.HemisphereLight(0xaab0bb, 0x443322, .8); vmScene.add(vmHemi);
+const rifle = group(.22, -.22, -.5, vmScene);
+const tube = (r, len, m, x, y, z, par, open) => { const o = new THREE.Mesh(new THREE.CylinderGeometry(r, r, len, 8, 1, !!open), m); o.rotation.x = Math.PI / 2; o.position.set(x, y, z); par.add(o); return o; };
+tube(.017, .62, M.metal, 0, .025, -.42, rifle); tube(.013, .42, M.dark, 0, -.008, -.34, rifle);
+box(.055, .065, .24, M.metal, 0, .005, -.02, rifle); box(.062, .05, .3, M.plank, 0, -.035, -.27, rifle);
+box(.055, .08, .16, M.plank, 0, -.035, .14, rifle).rotation.x = .25; box(.062, .13, .2, M.plank, 0, -.085, .3, rifle).rotation.x = .12; box(.066, .14, .025, M.dark, 0, -.096, .41, rifle);
+const guard = new THREE.Mesh(new THREE.TorusGeometry(.035, .006, 4, 8, Math.PI), M.metal); guard.rotation.set(0, Math.PI / 2, Math.PI); guard.position.set(0, -.04, .05); rifle.add(guard);
+box(.008, .035, .012, M.dark, 0, -.052, .05, rifle);
+box(.008, .03, .012, M.dark, 0, .055, -.71, rifle); box(.03, .018, .012, M.dark, 0, .048, -.12, rifle);
+tube(.026, .24, M.dark, 0, .09, -.03, rifle, true); tube(.033, .05, M.metal, 0, .09, -.15, rifle, true); tube(.031, .04, M.metal, 0, .09, .09, rifle, true);
+box(.015, .03, .02, M.metal, 0, .055, -.09, rifle); box(.015, .03, .02, M.metal, 0, .055, .04, rifle);
+box(.008, .012, .5, M.brown, -.038, -.075, -.05, rifle).rotation.x = -.06;
+const bolt = group(.035, .02, .04, rifle); box(.06, .014, .014, M.metal, .02, 0, 0, bolt); box(.028, .028, .028, M.dark, .055, -.01, 0, bolt);
+for (const [x, y, z] of [[.015, -.09, .11], [-.015, -.085, -.27]]) {
+  box(.075, .055, .09, M.bone, x, y, z, rifle);
+  for (let i = 0; i < 4; i++) box(.02, .06, .018, M.bone, x + (z > 0 ? -.045 : .045), y + .025, z - .033 + i * .022, rifle);
+  box(.09, .09, .34, M.brown, x + (z > 0 ? .07 : -.11), y - .09, z + .2, rifle).rotation.set(.35, z > 0 ? .3 : -.5, 0);
+}
+const gunFlash = new THREE.Mesh(new THREE.ConeGeometry(.06, .2, 6), new THREE.MeshBasicMaterial({ color: 0xffd060 })); gunFlash.rotation.x = -Math.PI / 2; gunFlash.position.set(0, .025, -.83); gunFlash.visible = false; rifle.add(gunFlash);
+const axe = group(.3, -.3, -.6, vmScene);
+box(.05, .5, .05, M.plank, 0, .1, 0, axe); box(.05, .15, .22, M.metal, 0, .32, -.08, axe); box(.11, .1, .12, M.brown, 0, -.1, 0, axe);
+const scareHead = makeEvilHead(vmScene); scareHead.visible = false;
+
+/* ===================== STATE ===================== */
+const G = { mode: 'loading', day: 1, done: {}, notes: new Set(), ammo: 3, reserve: 9, stones: 3, sta: 100, hun: 80, war: 90 };
+let checkpoint = null, deer = [], evil, items = [], marks = [], particles, heartT = 0, stepT = 0, birdT = 2, menuT = 0;
+const player = { x: 1.5, z: 0, yaw: Math.PI, pitch: 0, eye: 1.7, crouch: false, run: false, aim: false, light: false, hidden: false, closet: false, moving: 0, up: false, base: 0, armed: false, draw: 0, cool: 0, reload: 0, recoil: 0 };
+const AI = { x: 0, z: 0, state: 'hidden', t: 0, cool: 30, tx: 0, tz: 0, lastX: 0, lastZ: 0, stuck: 0, side: 1, seenT: 0 };
+
+/* ===================== TABRAKAN & PANDANGAN ===================== */
+function doorSolid() { return doorState !== 'open'; }
+function resolve(p, r) {
+  for (const c of circles) {
+    const dx = p.x - c.x, dz = p.z - c.z, m = c.r + r;
+    if (dx > m || dx < -m || dz > m || dz < -m) continue;
+    const d = Math.hypot(dx, dz);
+    if (d < m && d > .0001) { p.x = c.x + dx / d * m; p.z = c.z + dz / d * m; }
+  }
+  for (const b of boxes) {
+    if (b === doorBox && !doorSolid()) continue;
+    const cx = clamp(p.x, b.x1, b.x2), cz = clamp(p.z, b.z1, b.z2), dx = p.x - cx, dz = p.z - cz, d = Math.hypot(dx, dz);
+    if (d >= r) continue;
+    if (d > .0001) { p.x = cx + dx / d * r; p.z = cz + dz / d * r; }
+    else {
+      const o = [p.x - b.x1, b.x2 - p.x, p.z - b.z1, b.z2 - p.z], m = Math.min(...o);
+      if (m === o[0]) p.x = b.x1 - r; else if (m === o[1]) p.x = b.x2 + r; else if (m === o[2]) p.z = b.z1 - r; else p.z = b.z2 + r;
+    }
+  }
+  p.x = clamp(p.x, -78, 78); p.z = clamp(p.z, -78, 78);
+}
+function segBox(ax, az, bx, bz, b, pad = 0) {
+  let t0 = 0, t1 = 1;
+  for (const [s, d, lo, hi] of [[ax, bx - ax, b.x1 - pad, b.x2 + pad], [az, bz - az, b.z1 - pad, b.z2 + pad]]) {
+    if (Math.abs(d) < 1e-6) { if (s < lo || s > hi) return false; continue; }
+    let u = (lo - s) / d, v = (hi - s) / d; if (u > v) [u, v] = [v, u];
+    t0 = Math.max(t0, u); t1 = Math.min(t1, v); if (t0 > t1) return false;
+  }
+  return true;
+}
+function los(ax, az, bx, bz) {
+  for (const b of losBoxes) { if (b === doorBox && !doorSolid()) continue; if (segBox(ax, az, bx, bz, b)) return false; }
+  const s = [ax, az, bx, bz];
+  if (dist(ax, az, bx, bz) < .1) return true;
+  const x1 = Math.min(ax, bx) - 2, x2 = Math.max(ax, bx) + 2, z1 = Math.min(az, bz) - 2, z2 = Math.max(az, bz) + 2;
+  for (const c of circles) if (c.x > x1 && c.x < x2 && c.z > z1 && c.z < z2 && segDist(c.x, c.z, s) < c.r) return false;
+  return true;
+}
+
+/* ===================== UI BANTUAN ===================== */
+let msgT = 0, lastTasks = '';
+function msg(t, s = 4) { $('msg').textContent = t; msgT = s; }
+let timers = [];
+const after = (t, fn) => timers.push({ t, fn });
+let dlg = null;
+function dialog(lines, cb) { dlg = { lines, i: 0, cb, t: performance.now() }; G.mode = 'dialog'; show('dialog', true); drawDlg(); }
+function drawDlg() { const l = dlg.lines[dlg.i]; $('dname').textContent = l[0]; $('dtext').textContent = l[1]; Sfx.noise(.25, 'bandpass', 2000, .25); }
+function nextDlg() {
+  if (!dlg || performance.now() - dlg.t < 250) return;
+  dlg.t = performance.now(); dlg.i++;
+  if (dlg.i >= dlg.lines.length) { const cb = dlg.cb; dlg = null; show('dialog', false); G.mode = 'play'; player.cool = .3; joy.id = null; joy.x = joy.y = 0; $('knob').style.transform = ''; if (cb) cb(); }
+  else drawDlg();
+}
+function openNotes(n) {
+  if (G.mode !== 'play') return;
+  G.mode = 'note'; show('note', true);
+  if (document.pointerLockElement) document.exitPointerLock();
+  const got = [...G.notes].sort();
+  const list = $('noteList'); list.innerHTML = '';
+  const view = i => { $('noteText').textContent = NOTES[i]; [...list.children].forEach(b => b.classList.toggle('on', +b.dataset.i === i)); };
+  got.forEach(i => { const b = document.createElement('button'); b.textContent = i + 1; b.dataset.i = i; b.style.minWidth = '46px'; b.onclick = () => view(i); list.appendChild(b); });
+  if (got.length) view(n === undefined ? got[0] : n);
+  else $('noteText').textContent = 'Belum ada catatan. Cari kertas yang bercahaya.';
+}
+function closeNotes() { if (G.mode !== 'note') return; show('note', false); G.mode = 'play'; lock(); }
+
+/* ===================== TUGAS ===================== */
+const nearest = list => list.sort((a, b) => dist(player.x, player.z, a[0], a[1]) - dist(player.x, player.z, b[0], b[1]))[0];
+const left = tag => nearest(items.filter(i => i.tag === tag && i.live).map(i => [i.x, i.z]));
+const count = tag => items.filter(i => i.tag === tag && !i.live).length + '/' + items.filter(i => i.tag === tag).length;
+function huntPos() {
+  const d = deer.find(d => d.dead && d.meat) ; if (d) return [d.x, d.z];
+  const m = marks.find(m => m.hunt && !m.seen); if (m) return [m.x, m.z];
+  const a = nearest(deer.filter(d => !d.dead).map(d => [d.x, d.z])); return a;
+}
+const T = (id, label, pos) => ({ id, label, pos });
+function tasksFor(day) {
+  const chop = T('chop', () => 'Tebas kayu bakar', () => P.wood);
+  const water = T('water', () => 'Timba air dari sumur', () => P.well);
+  const trap = T('trap', () => 'Periksa jebakan ' + count('trap'), () => left('trap'));
+  const hunt = T('hunt', () => deer.some(d => d.dead && d.meat) ? 'Ambil daging buruan' : day === 1 ? 'Berburu: ikuti jejak ke padang' : 'Berburu rusa di padang', huntPos);
+  const stove = T('stove', () => 'Nyalakan kompor kayu', () => P.stove);
+  const cook = T('cook', () => 'Masak daging', () => P.stove);
+  const eat = T('eat', () => 'Makan di meja', () => P.table);
+  const radio = T('radio', () => 'Lapor ke Walt lewat radio', () => P.radio);
+  const sleep = T('sleep', () => 'Tidur', () => P.bed);
+  const lockT = T('lock', () => 'Tutup dan kunci pintu', () => [0, 3]);
+  if (day === 1) return [chop, water, trap, hunt, stove, cook, eat, radio, sleep];
+  if (day === 2) return [chop, water, trap, T('print', () => 'Periksa jejak di sekitar pondok ' + count('print'), () => left('print')), hunt, stove, cook, eat, radio, sleep];
+  if (day === 3) return [T('logs', () => 'Kumpulkan kayu berserakan ' + count('logs'), () => left('logs')), water,
+    T('rot', () => 'Periksa daging di meja', () => P.table), radio, stove, T('knock', () => 'Periksa ketukan di jendela timur', () => [3.6, 0]), lockT, sleep];
+  if (day === 4) return [T('broken', () => 'Periksa radio', () => P.radio), T('part', () => 'Cari suku cadang di menara ' + count('part'), () => left('part')),
+    T('fix', () => 'Perbaiki radio di pondok', () => P.radio), lockT, sleep];
+  return [T('antler', () => 'Kumpulkan tanduk putih ' + count('antler'), () => left('antler')), T('confront', () => 'Bawa tanduk ke pohon tua', () => [P.tree[0] - 5, P.tree[1] - 5])];
+}
+let tasks = [];
+const current = () => tasks.find(t => !G.done[t.id]);
+function complete(id) {
+  if (G.done[id] || !tasks.some(t => t.id === id)) return;
+  G.done[id] = true; Sfx.ding();
+  if (id === 'trap' && G.day === 2) after(2, () => { G.silent = true; msg('...Burung-burung berhenti berkicau. Semuanya. Sekaligus.', 6); });
+  if (id === 'part') { msg('Semua suku cadang terkumpul. Kembali ke pondok!', 5); AI.cool = Math.min(AI.cool, 5); }
+  if (id === 'antler') msg('Tanduk lengkap. Pohon tua menunggu di tenggara.', 5);
+}
+
+/* ===================== ITEM INTERAKTIF ===================== */
+function item(o) { items.push(Object.assign({ r: 2, live: true }, o)); if (o.mesh) o.mesh.userData.temp = true; }
+function pickup(tag, x, y, z, mesh, prompt, onTake) {
+  const g = group(x, y, z); mesh(g);
+  item({ tag, x, z, mesh: g, prompt: () => prompt, use() { this.live = false; g.visible = false; onTake && onTake(); Sfx.ding(); if (!items.some(i => i.tag === tag && i.live)) complete(tag); } });
+}
+function need(cond, text) { if (!cond) msg(text); return cond; }
+const grassMat = phong(null, 0x4a6a34), berryMat = basic(0xd02840), birds = [], rabbits = [], flames = [];
+let campLight, flies, litCamp = null, owl;
+function buildExtras() {
+  const free = (x, z) => Math.abs(x) + Math.abs(z) > 11 && !paths.some(p => segDist(x, z, p) < 1.5);
+  // rumput
+  const grass = new THREE.InstancedMesh(new THREE.ConeGeometry(.22, .55, 4), grassMat, 900), o = new THREE.Object3D();
+  for (let i = 0, n = 0; n < 900 && i < 5000; i++) {
+    const x = rand(-62, 62), z = rand(-58, 58); if (!free(x, z)) continue;
+    o.position.set(x, .22, z); o.scale.setScalar(rand(.6, 1.5)); o.rotation.set(rand(-.2, .2), rand(0, 6), 0); o.updateMatrix(); grass.setMatrixAt(n++, o.matrix);
+  }
+  scene.add(grass);
+  // batang tumbang, tunggul, jamur
+  for (let i = 0, n = 0; n < 34 && i < 300; i++) {
+    const x = rand(-58, 58), z = rand(-52, 52); if (!free(x, z)) continue; n++;
+    if (n % 2) box(rand(2, 3.4), .42, .46, M.bark, x, .22, z).rotation.y = rand(0, 3);
+    else { box(.7, .5, .7, M.bark, x, .25, z); box(.6, .04, .6, M.plank, x, .52, z); }
+    for (let k = 0; k < 3; k++) { const a = x + rand(-1, 1), b = z + rand(.5, 1); box(.07, .18, .07, M.bone, a, .09, b); box(.22, .09, .22, n % 3 ? M.brown : berryMat, a, .2, b); }
+  }
+  // lentera di jalan setapak
+  paths.forEach((p, i) => { if (i % 2) return; const x = (p[0] + p[2]) / 2 + 1.8, z = (p[1] + p[3]) / 2; box(.12, 1.3, .12, M.dark, x, .65, z); box(.26, .3, .26, M.glow, x, 1.4, z); box(.36, .08, .36, M.metal, x, 1.6, z); });
+  // pagar halaman
+  for (let x = -8; x <= 8; x += 1.6) if (Math.abs(x) > 2.5) { box(.14, 1, .14, M.plank, x, .5, 10.5); box(1.6, .1, .06, M.plank, x, .75, 10.5); }
+  // truk tua
+  const [tx, tz] = TRUCK;
+  box(2, .7, 4.2, M.metal, tx, .85, tz); box(1.9, .9, 1.5, M.brown, tx, 1.65, tz - .3); box(1.95, .5, 1, M.dark, tx, 1.75, tz - .3);
+  for (const a of [-1, 1]) for (const b of [-1.4, 1.4]) box(.35, .8, .8, M.dark, tx + a, .4, tz + b);
+  for (const a of [-.6, .6]) box(.3, .25, .08, M.glow, tx + a, 1, tz - 2.12);
+  wall(tx - 1.2, tz - 2.2, tx + 1.2, tz + 2.2);
+  // api unggun, beri, papan
+  CAMPS.forEach(([x, z]) => {
+    for (let i = 0; i < 8; i++) box(.3, .2, .3, M.stone, x + Math.cos(i * .785) * .7, .1, z + Math.sin(i * .785) * .7);
+    for (const r of [.7, -.7]) box(1, .18, .2, M.bark, x, .15, z).rotation.y = r;
+    const g = group(x, .2, z); box(.35, .7, .35, M.glow, 0, .3, 0, g); box(.2, 1, .2, M.glow, .1, .4, .1, g); g.visible = false; flames.push(g);
+  });
+  BERRY.forEach(([x, z]) => box(1.1, .8, 1.1, M.bush, x, .4, z));
+  SIGNS.forEach(([x, z]) => { box(.14, 1.4, .14, M.bark, x, .7, z); box(1.3, .6, .1, M.plank, x, 1.5, z); });
+  campLight = new THREE.PointLight(0xff7020, 0, 11); scene.add(campLight);
+  // burung, kelinci, burung hantu, kunang-kunang
+  [[6, 20], [-20, 6], [24, -20], [30, 36], [-42, -28], [-8, -18]].forEach(([x, z]) => {
+    const g = group(x, .1, z); for (let i = 0; i < 4; i++) { const b = group(rand(-1, 1), 0, rand(-1, 1), g); box(.16, .14, .28, M.dark, 0, .08, 0, b); box(.55, .03, .14, M.dark, 0, .12, 0, b); }
+    birds.push({ g, x, z, t: 0 });
+  });
+  for (let i = 0; i < 5; i++) {
+    const g = group(rand(-30, 30), 0, rand(-25, 35));
+    box(.3, .28, .46, M.bone, 0, .2, 0, g); box(.22, .22, .22, M.bone, 0, .4, .25, g); for (const a of [-.06, .06]) box(.06, .28, .05, M.bone, a, .62, .22, g);
+    rabbits.push({ g, yaw: rand(0, 6), t: 0 });
+  }
+  box(.18, 2.6, .18, M.bark, -7, 1.3, 9); owl = group(-7, 2.85, 9); box(.45, .55, .35, M.brown, 0, 0, 0, owl); for (const a of [-.1, .1]) box(.1, .1, .04, M.glow, a, .12, .19, owl);
+  const pts = []; for (let i = 0; i < 90; i++) pts.push(rand(-30, 30), rand(.4, 2.2), rand(-25, 40));
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+  flies = new THREE.Points(geo, new THREE.PointsMaterial({ color: 0xd8ff70, size: .09 })); scene.add(flies);
+}
+function addExtras() {
+  litCamp = null; flames.forEach(g => { g.visible = false; }); campLight.intensity = 0;
+  grassMat.color.set(G.day >= 4 ? 0xb8c0d0 : 0x4a6a34); flies.visible = G.day <= 3;
+  CAMPS.forEach(([x, z], i) => item({ x, z, r: 2, prompt: () => litCamp === i ? null : 'Nyalakan api unggun', use() {
+    flames.forEach((g, k) => { g.visible = k === i; }); litCamp = i; campLight.position.set(x, 1.3, z); Sfx.knock(); msg('Hangat. Berdirilah di dekat api.'); } }));
+  BERRY.forEach(([x, z]) => {
+    const g = group(x, 0, z); for (let i = 0; i < 9; i++) box(.11, .11, .11, berryMat, rand(-.6, .6), rand(.3, .85), i % 2 ? .57 : -.57, g);
+    item({ x, z, mesh: g, prompt: () => g.visible ? 'Petik beri' : null, use() { g.visible = false; G.hun = Math.min(100, G.hun + 15); Sfx.ding(); msg('Beri hutan. Asam, tapi mengenyangkan.'); } });
+  });
+  SIGNS.forEach(([x, z, text]) => item({ x, z, r: 2, prompt: () => 'Baca papan', use() { msg(text, 5); } }));
+  let looted = false, honked = false;
+  item({ x: TRUCK[0] + 1.6, z: TRUCK[1] + 1, r: 2, prompt: () => looted ? null : 'Periksa bak truk', use() { looted = true; G.reserve = Math.min(9 - G.ammo, G.reserve + 2); G.stones = 5; Sfx.ding(); msg('Dapat peluru dan batu.'); } });
+  item({ x: TRUCK[0] + 1.6, z: TRUCK[1] - 1, r: 2, prompt: () => honked ? null : 'Bunyikan klakson', use() {
+    honked = true; Sfx.tone(330, 320, 1.4, 'square', .5);
+    if (evil.g.visible && (AI.state === 'roam' || AI.state === 'search')) { AI.state = 'search'; AI.t = 9; AI.check = false; AI.lastX = TRUCK[0] + 3; AI.lastZ = TRUCK[1]; msg('Ia mendekati suara klakson. Menjauhlah!'); }
+    else msg('Klaksonnya menggema di hutan.'); } });
+}
+function updateLife(dt) {
+  const near = (x, z, a, b) => dist(x, z, player.x, player.z) < a || (evil.g.visible && dist(x, z, AI.x, AI.z) < b);
+  birds.forEach(f => {
+    if (f.t <= 0 && near(f.x, f.z, 8, 15)) { f.t = .01; Sfx.tone(1400, 2200, .25, 'square', .12); }
+    if (f.t > 0) { f.t += dt; f.g.position.set(f.x + f.t * 3, .1 + f.t * 4, f.z - f.t * 2); f.g.children.forEach((b, i) => { b.children[1].rotation.z = Math.sin(f.t * 22 + i) * .7; }); }
+    f.g.visible = f.t < 4;
+    if (f.t > 40 && !near(f.x, f.z, 20, 20)) { f.t = 0; f.g.position.set(f.x, .1, f.z); }
+  });
+  rabbits.forEach(r => {
+    const p = r.g.position, scared = near(p.x, p.z, 7, 12);
+    r.t += dt; if (scared) r.yaw = Math.atan2(p.x - player.x, p.z - player.z);
+    else if (Math.random() < dt * .4) r.yaw = rand(0, 6);
+    if (scared || r.t % 4 < 1) { const v = scared ? 6 : 1.2; p.x = clamp(p.x + Math.sin(r.yaw) * v * dt, -55, 55); p.z = clamp(p.z + Math.cos(r.yaw) * v * dt, -50, 50); p.y = Math.abs(Math.sin(r.t * 9)) * .25; }
+    r.g.rotation.y = r.yaw;
+  });
+  owl.rotation.y = Math.atan2(player.x + 7, player.z - 9);
+  flies.position.y = Math.sin(menuT + performance.now() / 900) * .2;
+  if (litCamp !== null) {
+    campLight.intensity = 1.1 + Math.random() * .4; flames[litCamp].scale.y = .8 + Math.random() * .4;
+    if (dist(player.x, player.z, CAMPS[litCamp][0], CAMPS[litCamp][1]) < 3.5) G.war = Math.min(100, G.war + dt * 6);
+  }
+}
+function setupItems() {
+  items.forEach(i => i.mesh && scene.remove(i.mesh)); items = [];
+  marks.forEach(m => scene.remove(m.mesh)); marks = [];
+  const day = G.day, has = id => tasks.some(t => t.id === id), active = id => has(id) && !G.done[id];
+  // pintu
+  item({ x: 0, z: 4, r: 2.2, prompt: () => doorState === 'open' ? 'Tutup pintu' : inCabin(player.x, player.z) ? (doorState === 'locked' ? 'Buka kunci & pintu' : 'Kunci pintu') : 'Buka pintu',
+    use() {
+      if (doorState === 'open') { if (Math.abs(player.z - 4) < .55 && Math.abs(player.x) < 1.2) return msg('Kau berdiri di ambang pintu.'); doorState = 'closed'; }
+      else if (inCabin(player.x, player.z)) doorState = doorState === 'locked' ? 'open' : 'locked';
+      else doorState = 'open';
+      Sfx.axe(); if (doorState === 'locked') msg('Pintu terkunci.');
+    } });
+  item({ x: 4.2, z: 3, r: 1.8, prompt: () => 'Sembunyi di lemari', use() { enterCloset(); } });
+  item({ x: P.wood[0], z: P.wood[1], r: 2, prompt: () => active('chop') ? 'Tebas kayu' : null, use() { G.act = { type: 'chop', hits: 0, m: 0, dir: 1, swing: 0 }; } });
+  item({ x: P.well[0], z: P.well[1], r: 2.6, prompt: () => active('water') ? 'Timba air' : null, use() { G.act = { type: 'water', v: .1 }; } });
+  item({ x: P.stove[0], z: P.stove[1], r: 2, prompt: () => active('stove') ? 'Nyalakan kompor' : G.cook !== null ? 'Angkat daging' : active('cook') ? 'Masak daging' : null,
+    use() {
+      if (active('stove')) {
+        if (!need(G.done.chop || G.done.logs, 'Butuh kayu bakar dulu.')) return;
+        G.stove = true; complete('stove'); msg('Api menyala. Hangat.'); Sfx.noise(.6, 'lowpass', 900, .5);
+      } else if (G.cook !== null) {
+        if (G.cook < .55) return msg('Masih mentah. Tunggu sampai penanda masuk zona hijau.');
+        G.meal = G.cook <= .82 ? 'matang' : 'gosong'; G.cook = null; meatOnTable.visible = true;
+        meatOnTable.material = G.meal === 'matang' ? M.meat : M.dark; complete('cook');
+        msg(G.meal === 'matang' ? 'Matang sempurna.' : 'Gosong. Masih bisa dimakan... kurasa.');
+      } else if (need(G.done.stove, 'Kompor belum menyala.') && need(G.done.hunt, 'Belum ada daging. Berburu dulu.')) { G.cook = 0; Sfx.noise(1.5, 'highpass', 4000, .2); }
+    } });
+  item({ x: P.table[0], z: P.table[1], r: 1.8, prompt: () => active('rot') ? 'Periksa daging' : active('eat') && G.done.cook ? 'Makan' : null,
+    use() {
+      if (active('rot')) { complete('rot'); msg('Daging busuk, penuh belatung. Padahal baru semalam. Perutku mual.', 6); Sfx.noise(.8, 'bandpass', 500, .4); }
+      else { G.hun = Math.min(100, G.hun + (G.meal === 'matang' ? 45 : 20)); meatOnTable.visible = false; complete('eat'); msg(G.meal === 'matang' ? 'Enak dan mengenyangkan.' : 'Rasanya seperti arang.'); }
+    } });
+  item({ x: P.radio[0], z: P.radio[1], r: 1.9, prompt: () => active('radio') || active('broken') || active('fix') ? 'Gunakan radio' : 'Radio',
+    use() {
+      if (active('radio')) {
+        if (day < 3 && !need(G.done.hunt, 'Aku lapor setelah berburu.')) return;
+        dialog(RADIO[day], () => complete('radio'));
+      } else if (active('broken')) { complete('broken'); AI.cool = 14; dialog([[E, 'Radionya hancur. Kabelnya dicabut, tabungnya pecah. Pintunya masih utuh... lalu siapa?'], [E, 'Ranger menyimpan suku cadang di menara pengintai, seberang sungai, barat laut. Aku harus ke sana.']]); }
+      else if (active('fix')) { if (need(G.done.part, 'Suku cadang belum lengkap.')) dialog(RADIO[4], () => complete('fix')); }
+      else msg(day >= 5 ? 'Hanya desis statis. Walt tidak menjawab.' : day === 4 && G.done.fix ? 'Hanya statis.' : 'Tidak ada yang perlu disampaikan sekarang.');
+    } });
+  item({ x: P.bed[0] - 1, z: P.bed[1] + .6, r: 1.8, prompt: () => has('sleep') ? 'Tidur' : null,
+    use() {
+      if (tasks.some(t => t.id !== 'sleep' && !G.done[t.id])) return msg('Masih ada yang harus kulakukan: ' + current().label());
+      if (day >= 3 && doorState !== 'locked') return msg('Aku tidak akan tidur dengan pintu tak terkunci.');
+      sleepNow();
+    } });
+  item({ x: 15.7, z: -10.2, r: 2, prompt: () => 'Ambil peluru', use() { if (G.ammo + G.reserve >= 9) return msg('Pelurumu masih cukup.'); G.reserve = 9 - G.ammo; Sfx.click(); msg('Peluru diambil dari peti.'); } });
+  for (const [x, z] of [[-6, 9], [-33, -6], [-48, -48], [18, 16], [30, 38], [-16, -18]]) {
+    const g = group(x, .1, z); for (let i = 0; i < 5; i++) box(.22, .18, .22, M.stone, rand(-.3, .3), rand(0, .12), rand(-.3, .3), g);
+    item({ x, z, mesh: g, prompt: () => G.stones < 5 ? 'Pungut batu' : null, use() { G.stones = 5; Sfx.click(); } });
+  }
+  addExtras();
+  // tangga menara
+  const climb = up => { G.climb = { t: 0, up }; player.x = P.tower[0]; player.z = P.tower[1] + 2.4; player.yaw = 0; player.crouch = false; Sfx.knock(); };
+  item({ x: P.tower[0], z: P.tower[1] + 2.9, r: 2, prompt: () => G.climb ? null : 'Naik tangga', use() { climb(true); } });
+  item({ x: P.tower[0], z: P.tower[1] + 2, r: 2, up: true, prompt: () => G.climb ? null : 'Turun tangga', use() { climb(false); } });
+  // jebakan
+  traps.forEach(([x, z]) => {
+    const g = group(x, 0, z); for (let i = 0; i < 4; i++) box(.9, .08, .08, M.metal, 0, .08, 0, g).rotation.y = i * .785; box(.12, .7, .12, M.plank, .6, .35, 0, g);
+    item({ tag: 'trap', x, z, mesh: g, live: has('trap'), prompt() { return this.live ? 'Periksa jebakan' : null; }, use() { this.live = false; msg(day === 1 ? 'Kosong.' : 'Kosong. Jebakannya sudah tertutup... tanpa apa pun di dalamnya.'); Sfx.click(); if (!items.some(i => i.tag === 'trap' && i.live)) complete('trap'); } });
+  });
+  // catatan
+  [[2.2, 1.18, -3.5], [13, .1, -10], [-26.5, .1, 39], [-51.5, .1, -42], [38, .1, 40]].forEach(([x, y, z], i) => {
+    if (i + 1 > day || G.notes.has(i)) return;
+    const g = group(x, y, z); box(.32, .03, .42, M.paper, 0, 0, 0, g); if (y < .5) { box(.6, .2, .6, M.stone, 0, 0, 0, g); g.children[0].position.y = .13; }
+    item({ x, z, mesh: g, r: 2.1, prompt: () => 'Baca catatan', use() { this.live = false; g.visible = false; G.notes.add(i); Sfx.noise(.3, 'highpass', 3000, .25); openNotes(i); } });
+  });
+  // jejak
+  const print = (x, z, hunt) => { const g = group(x, .06, z); for (const k of [-.12, .12]) box(.14, .02, .3, M.dark, k, 0, 0, g); box(.14, .02, .3, M.dark, .1, 0, .6, g); box(.14, .02, .3, M.dark, -.1, 0, .9, g); marks.push({ x, z, mesh: g, hunt, seen: false }); };
+  if (day === 1) [[24, -16], [28, -20], [31, -24], [34, -26], [37, -29]].forEach(p => print(p[0], p[1], true));
+  if (day === 2 || day === 3) for (let i = 0; i < 26; i++) print(Math.cos(i * .2417) * 8.2, Math.sin(i * .2417) * 7.2, false);
+  if (day === 2) [[8, 0], [0, -7], [-8, 0], [-3, 7]].forEach(([x, z]) => pickup('print', x, .05, z, g => { for (const k of [-.15, .15]) box(.2, .04, .45, M.dark, k, .03, 0, g); box(.1, .02, .1, M.paper, 0, .02, .45, g); }, 'Periksa jejak', () => msg('Jejak kuku. Dalam sekali. Ia berdiri di sini lama.')));
+  if (day === 3) [[10, 10], [-9, -7], [3, 12], [-12, 0], [6, -9]].forEach(([x, z]) => pickup('logs', x, .2, z, g => { box(1, .25, .25, M.bark, 0, 0, 0, g).rotation.y = x; box(.8, .2, .2, M.plank, .3, 0, .4, g).rotation.y = z; }, 'Pungut kayu'));
+  if (day === 4) [[[P.tower[0] - 1.9, P.tower[1] - 1.3], 'Tabung vakum'], [[P.tower[0] + 1.7, P.tower[1] - 1.3], 'Aki'], [[P.tower[0] - 1.8, P.tower[1] + 1.5], 'Gulungan kabel']].forEach(([p, n]) => pickup('part', p[0], 8.95, p[1], g => { box(.45, .35, .35, M.part, 0, 0, 0, g); box(.6, .1, .5, M.metal, 0, -.25, 0, g); }, 'Ambil ' + n.toLowerCase(), () => msg(n + ' didapat.')));
+  if (day === 4) items.filter(i => i.tag === 'part').forEach(i => { i.up = true; });
+  if (day === 5) [[14, -8.2], [-35, 24], [-23.5, 42]].forEach(([x, z]) => pickup('antler', x, .15, z, g => { const a = group(0, 0, 0, g); makeAntlers(a, M.paper, .55); }, 'Ambil tanduk putih', () => { AI.cool = Math.min(AI.cool, 6); msg('Tanduk itu hangat. Sesuatu menjerit di kejauhan.'); Sfx.tone(700, 200, 1.5, 'sawtooth', .12); }));
+}
+function enterCloset() {
+  const seen = evil.g.visible && (AI.state === 'chase' || AI.state === 'alert') && dist(AI.x, AI.z, player.x, player.z) < 24 && los(AI.x, AI.z, player.x, player.z);
+  player.closet = true; player.x = 4.35; player.z = 3.1; player.yaw = Math.PI / 2; player.pitch = 0; G.closetSeen = seen;
+  msg('Tahan napas. Tekan E / Aksi untuk keluar.');
+}
+function exitCloset() { player.closet = false; player.x = 3.3; player.z = 2.7; }
+
+/* ===================== HARI & CHECKPOINT ===================== */
+function startDay(day) {
+  Object.assign(G, { day, done: {}, act: null, cook: null, meal: null, stove: false, silent: false, time: 0, tod: 0, knock: 0, knockT: 0, adren: false, boost: 0, confront: false, shake: 0, closetSeen: false, towerSpawn: false, target: null, climb: null, huntArmed: false });
+  Object.assign(player, { up: false, base: 0, armed: false, draw: 0 }); AI.angry = 0; AI.blindCd = 0; AI.check = false;
+  stone = null; lookId = null; joy.id = null; $('knob').style.transform = '';
+  checkpoint = { day, notes: [...G.notes], ammo: G.ammo, reserve: G.reserve, stones: G.stones, hun: G.hun, war: G.war };
+  timers = []; dlg = null; msgT = 0; $('msg').textContent = ''; lastTasks = '';
+  Object.assign(player, { x: 2, z: -.8, yaw: Math.PI * .85, pitch: 0, crouch: false, run: false, aim: false, light: false, closet: false, hidden: false, cool: 0, reload: 0, recoil: 0, eye: 1.7 });
+  G.sta = 100; keys = {}; joy.x = joy.y = 0;
+  doorState = 'closed';
+  Object.assign(AI, { state: 'hidden', cool: day >= 4 ? 30 : rand(30, 60), t: 0, x: 60, z: 60, stuck: 0 }); evil.g.visible = false; scareHead.visible = false;
+  deer.forEach(d => scene.remove(d.g)); deer = [];
+  const addDeer = (x, z, white) => { const d = Object.assign(makeDeer(white ? M.white : M.brown), { x, z, tx: x, tz: z, t: rand(1, 4), flee: 0, dead: false, meat: false, white, phase: 0 }); d.g.position.set(x, 0, z); deer.push(d); };
+  if (day === 1) addDeer(43, -33, true);
+  else if (day < 4) { addDeer(40, -34, false); addDeer(48, -26, false); addDeer(35, -40, false); }
+  tasks = tasksFor(day);
+  setupItems();
+  carcassRack.visible = false; meatOnTable.visible = day === 3; meatOnTable.material = M.rot; meatOnStove.visible = false;
+  groundMat.map = day >= 4 ? sTex : gTex;
+  pathMat.color.set(day >= 4 ? 0x9a9ca8 : 0xffffff);
+  particles.material.color.set(day >= 4 ? 0xffffff : 0xa0602a);
+  setUI();
+  if (day === 5) msg('Radio mati. Hanya aku, hutan, dan dia.', 6);
+  else if (day === 4) msg('Salju. Dan radio berderak aneh di meja.', 6);
+  else if (day === 3) msg('Kayu bakar berserakan di halaman. Siapa yang melakukannya?', 6);
+  else if (day === 2) msg('Pagi. Ada banyak jejak di sekeliling pondok.', 6);
+  else msg('Pagi pertama musim buru. Ikuti daftar tugas di kiri atas.', 6);
+}
+function card(text, ms, cb) {
+  G.mode = 'card'; $('card').textContent = text; show('card', true);
+  setTimeout(() => { show('card', false); cb(); }, ms);
+}
+function beginDay(day, pre) {
+  const go = () => card(DAYNAME[day], 2600, () => { startDay(day); G.mode = 'play'; lock(); });
+  pre ? card(pre, 4200, go) : go();
+}
+function sleepNow() {
+  G.act = null; G.hun = Math.max(30, G.hun - 25); G.war = 90;
+  G.ammo = 3; G.reserve = Math.max(G.reserve, 6); G.stones = Math.max(G.stones, 3);
+  const d = G.day; setUI(); G.mode = 'card'; beginDay(d + 1, NIGHTTEXT[d]);
+}
+function retry() {
+  const c = checkpoint; show('over', false); scareHead.visible = false;
+  Object.assign(G, { notes: new Set(c.notes), ammo: c.ammo, reserve: Math.max(c.reserve, 4), stones: Math.max(3, c.stones), hun: c.hun, war: c.war });
+  startDay(c.day); G.mode = 'play'; lock();
+}
+function newGame() {
+  Object.assign(G, { notes: new Set(), ammo: 3, reserve: 9, stones: 3, hun: 80, war: 90 });
+  startIntro();
+}
+let introTimer = null;
+function startIntro() {
+  G.mode = 'intro'; hideScreens(); show('intro', true);
+  let i = 0; $('introText').textContent = '';
+  clearInterval(introTimer);
+  introTimer = setInterval(() => {
+    i++; $('introText').textContent = INTRO.slice(0, i);
+    if (i % 3 === 0) Sfx.click();
+    if (i >= INTRO.length) { clearInterval(introTimer); $('skip').textContent = 'MULAI'; }
+  }, 38);
+  $('skip').textContent = 'LEWATI';
+}
+function endIntro() { if (G.mode !== 'intro') return; clearInterval(introTimer); show('intro', false); beginDay(1); lock(); }
+function hideScreens() { ['menu', 'howto', 'settings', 'credits', 'pause', 'over', 'ending', 'note', 'dialog', 'intro', 'card'].forEach(i => show(i, false)); }
+function toMenu() {
+  hideScreens(); show('menu', true); G.mode = 'menu'; dlg = null; timers = []; scareHead.visible = false;
+  if (document.pointerLockElement) document.exitPointerLock();
+  G.day = 1; G.stove = true; G.silent = false; G.tod = .65; doorState = 'closed';
+  groundMat.map = gTex; pathMat.color.set(0xffffff); particles.material.color.set(0xa0602a);
+  deer.forEach(d => scene.remove(d.g)); deer = []; items.forEach(i => i.mesh && scene.remove(i.mesh)); items = []; marks.forEach(m => scene.remove(m.mesh)); marks = [];
+  carcassRack.visible = false; meatOnStove.visible = false; evil.g.visible = false; AI.state = 'hidden'; menuT = 0;
+  setUI();
+}
+function ending(type) {
+  G.mode = 'ending'; G.confront = false; hideScreens(); if (document.pointerLockElement) document.exitPointerLock(); setUI();
+  evil.g.visible = false; AI.state = 'hidden';
+  card(type === 'bad' ? 'Tembakan itu menggema sangat lama.\n\nIa roboh... sambil tersenyum.\n\nPagi harinya...' : type === 'true' ? 'Kau letakkan senapanmu di salju.\nKau angkat tanduk itu dengan tangan kosong.' : 'Kau sodorkan tanduk itu, lalu berlari\ntanpa menoleh.', 4500, () => {
+    G.mode = 'ending'; show('ending', true);
+    const E2 = {
+      bad: ['ENDING BURUK: PENGGANTI', 'Di cermin, dua tonjolan menembus kulit dahimu.\nTumbuh. Bercabang.\n\nKau tidak merasa sakit. Kau hanya merasa sangat lapar.\n\nSeseorang baru saja menyalakan lampu di pondokmu.'],
+      safe: ['ENDING SELAMAT: BELUM SELESAI', 'Jalan dibuka tiga hari kemudian. Kau pindah ke kota.\nWalt tidak pernah ditemukan.\n\nSetahun berlalu. Malam bulan November, di lantai empat apartemenmu...\n\ntok. tok. tok.\n\nAda ketukan di jendela.\n\n(Ada sesuatu yang belum kau pahami. Bacalah semua catatan.)'],
+      true: ['ENDING SEJATI: PENGAMPUNAN', 'Yang tinggi itu menunduk lama sekali, lalu melipat dirinya kembali ke dalam pohon.\n\nDari balik kabut, seekor rusa putih kecil berdiri. Ia menatapmu, tanpa benci, lalu berjalan pergi dengan tenang.\n\nBurung-burung bernyanyi lagi. Radio berderak: "Ethan? Ini Walt. Kau masih di sana?"\n\nTAMAT']
+    }[type];
+    $('endTitle').textContent = E2[0]; $('endText').textContent = E2[1];
+    drawEnd(type, performance.now());
+    if (type === 'safe') { Sfx.knock(); setTimeout(() => G.mode === 'ending' && Sfx.knock(), 2500); }
+    if (type === 'bad') Sfx.tone(60, 40, 5, 'sawtooth', .25);
+    if (type === 'true') [392, 494, 587, 784].forEach((f, i) => Sfx.tone(f, f, 2.5, 'sine', .12, i * .5));
+  });
+}
+function drawEnd(type, t0) {
+  if (G.mode !== 'ending') return;
+  const g = $('mirror').getContext('2d'), k = Math.min(1, (performance.now() - t0) / 7000);
+  const r = (c, x, y, w, h) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
+  const line = (x, y, x2, y2, w, c) => { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(x, y); g.lineTo(x2, y2); g.stroke(); };
+  if (type === 'bad') {
+    r('#1c262c', 0, 0, 96, 96); r('#5a2a20', 20, 78, 56, 18); r('#a87860', 40, 70, 16, 10); r('#b88870', 32, 38, 32, 36); r('#2a1c14', 30, 34, 36, 9);
+    r('#201010', 38, 50, 6, 4); r('#201010', 52, 50, 6, 4); if (k > .7) { r('#f20', 40, 51, 3, 2); r('#f20', 54, 51, 3, 2); }
+    r('#6a4034', 42, 65, 12, 2); r('#3a241c', 34, 62, 28, 2);
+    for (const s of [-1, 1]) {
+      const x = 48 + s * 10, ex = x + s * 20 * k, ey = 36 - 28 * k;
+      line(x, 38, ex, ey, 3, '#e8dcc0');
+      if (k > .35) line(x + s * 8 * k, 38 - 12 * k, x + s * 6 * k, 38 - 32 * k, 2, '#e8dcc0');
+      if (k > .65) { line(ex, ey, ex + s * 12 * (k - .5), ey + 1, 2, '#e8dcc0'); line(ex, ey, ex, ey - 16 * (k - .6), 2, '#e8dcc0'); }
+    }
+  } else if (type === 'safe') {
+    r('#05070c', 0, 0, 96, 96); r('#14202c', 16, 16, 64, 64); line(48, 16, 48, 80, 3, '#3a2416'); line(16, 48, 80, 48, 3, '#3a2416');
+    if (k > .4) { r('#f10', 58, 34, 3, 3); r('#f10', 68, 34, 3, 3); line(60, 28, 52, 18, 2, '#887'); line(68, 28, 76, 18, 2, '#887'); }
+  } else {
+    r('#8aa0b8', 0, 0, 96, 96); r('#e8c890', 0, 40, 96, 24); r('#dde4ea', 0, 64, 96, 32);
+    for (let i = 0; i < 8; i++) { r('#2a3a30', i * 13, 38 + (i % 3) * 4, 6, 28); }
+    const x = 30 + k * 36; r('#fff', x, 60, 18, 9); r('#fff', x + 15, 52, 5, 10); r('#fff', x + 16, 49, 9, 6);
+    for (const p of [1, 5, 11, 15]) r('#ddd', x + p, 69, 2, 9);
+    line(x + 18, 50, x + 15, 42, 1, '#fff'); line(x + 21, 50, x + 25, 42, 1, '#fff'); r('#222', x + 21, 51, 1, 1);
+  }
+  requestAnimationFrame(() => drawEnd(type, t0));
+}
+
+/* ===================== INPUT ===================== */
+let keys = {}, cfg = { vol: 70, sens: 100, mob: 'auto' };
+const joy = { x: 0, y: 0, id: null };
+try { Object.assign(cfg, JSON.parse(localStorage.getItem('evildeer') || '{}')); } catch (e) {}
+function isMobile() { return cfg.mob === 'show' || (cfg.mob === 'auto' && ('ontouchstart' in window || navigator.maxTouchPoints > 0)); }
+function lock() {
+  if (isMobile() || document.pointerLockElement) return;
+  try { const p = cvs.requestPointerLock(); if (p && p.catch) p.catch(() => {}); } catch (e) {}
+}
+function setUI() {
+  document.body.classList.toggle('mob', isMobile());
+  for (const k of ['run', 'crouch', 'aim', 'light']) document.querySelector(`[data-k=${k}]`).classList.toggle('on', !!player[k]);
+  for (const k of ['aim', 'reload']) document.querySelector(`[data-k=${k}]`).style.visibility = player.armed ? '' : 'hidden';
+  const inGame = ['play', 'dialog', 'pause', 'note', 'scare'].includes(G.mode);
+  show('hud', G.mode === 'play');
+  show('mobile', G.mode === 'play' && isMobile());
+  show('lockHint', G.mode === 'play' && !isMobile() && !document.pointerLockElement);
+  if (!inGame) $('flash').style.opacity = 0;
+}
+function pause() {
+  if (G.mode !== 'play') return;
+  G.mode = 'pause'; keys = {}; joy.x = joy.y = 0; joy.id = null; $('knob').style.transform = ''; show('pause', true); setUI();
+  if (document.pointerLockElement) document.exitPointerLock();
+  if (Sfx.ctx) Sfx.ctx.suspend();
+}
+function resume() { if (G.mode !== 'pause') return; show('pause', false); G.mode = 'play'; Sfx.init(); lock(); setUI(); }
+function action(k) {
+  if (k === 'pause') return pause();
+  if (G.mode !== 'play') return;
+  if (k === 'use') {
+    if (player.closet) exitCloset();
+    else if (G.confront) giveAntlers();
+    else if (G.act) actPress();
+    else if (G.target) G.target.use();
+  } else if (k === 'fire') { if (G.act && G.act.type === 'chop') actPress(); else fireGun(); }
+  else if (k === 'light') { player.light = !player.light; Sfx.click(); }
+  else if (k === 'crouch') player.crouch = !player.crouch;
+  else if (k === 'run') { player.run = !player.run; if (player.run) player.crouch = false; }
+  else if (k === 'aim') player.aim = !player.aim;
+  else if (k === 'reload') { if (player.armed) reload(); }
+  else if (k === 'gun') { player.armed = !player.armed; player.aim = false; player.reload = 0; Sfx.click(); msg(player.armed ? 'Senapan dikeluarkan.' : 'Senapan disimpan.', 1.5); }
+  else if (k === 'stone') throwStone();
+  else if (k === 'notes') openNotes();
+}
+addEventListener('keydown', e => {
+  if (G.mode !== 'pause') Sfx.init();
+  const c = e.code;
+  if (c === 'Tab') e.preventDefault();
+  if (G.mode === 'dialog') { if (c === 'KeyE' || c === 'Space' || c === 'Enter') { e.preventDefault(); if (!e.repeat) nextDlg(); } return; }
+  if (G.mode === 'note') { if (!e.repeat && (c === 'KeyE' || c === 'Tab' || c === 'Escape')) closeNotes(); return; }
+  if (G.mode === 'pause') { if (c === 'Escape' && !$('pause').classList.contains('hidden')) resume(); return; }
+  if (G.mode !== 'play') return;
+  keys[c] = true;
+  if (e.repeat) return;
+  const map = { KeyE: 'use', KeyF: 'light', KeyC: 'crouch', KeyR: 'reload', KeyQ: 'stone', Tab: 'notes', Escape: 'pause', Digit1: 'gun' };
+  if (map[c]) action(map[c]);
+});
+addEventListener('keyup', e => { keys[e.code] = false; });
+addEventListener('blur', () => { keys = {}; });
+function look(dx, dy, s) {
+  if (G.mode !== 'play') return;
+  const k = s * cfg.sens / 100 * (player.aim ? .55 : 1);
+  player.yaw -= dx * k;
+  if (player.closet) player.yaw = clamp(player.yaw, Math.PI / 2 - .9, Math.PI / 2 + .9);
+  player.pitch = clamp(player.pitch - dy * k, -1.35, 1.35);
+}
+addEventListener('mousemove', e => { if (document.pointerLockElement) look(e.movementX, e.movementY, .0023); });
+addEventListener('mousedown', e => {
+  if (G.mode !== 'play' || isMobile()) return;
+  if (!document.pointerLockElement) return lock();
+  if (e.button === 0) action('fire');
+  if (e.button === 2) player.aim = true;
+});
+addEventListener('mouseup', e => { if (e.button === 2 && !isMobile()) player.aim = false; });
+addEventListener('contextmenu', e => e.preventDefault());
+addEventListener('pointerdown', () => { if (G.mode !== 'pause') Sfx.init(); if (G.mode === 'dialog') nextDlg(); });
+document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement && G.mode === 'play' && !isMobile()) pause(); else setUI(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
+// sentuh
+let lookId = null, lx = 0, ly = 0;
+$('look').addEventListener('pointerdown', e => { e.preventDefault(); if (lookId === null) { lookId = e.pointerId; lx = e.clientX; ly = e.clientY; } });
+$('joy').addEventListener('pointerdown', e => { e.preventDefault(); joy.id = e.pointerId; moveJoy(e); });
+function moveJoy(e) {
+  const r = $('joy').getBoundingClientRect();
+  let x = (e.clientX - r.left - r.width / 2) / 50, y = (e.clientY - r.top - r.height / 2) / 50;
+  const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; }
+  joy.x = x; joy.y = y; $('knob').style.transform = `translate(${x * 45}px,${y * 45}px)`;
+}
+addEventListener('pointermove', e => {
+  if (e.pointerId === joy.id) moveJoy(e);
+  else if (e.pointerId === lookId) { look(e.clientX - lx, e.clientY - ly, .006); lx = e.clientX; ly = e.clientY; }
+});
+const endPointer = e => {
+  if (e.pointerId === joy.id) { joy.id = null; joy.x = joy.y = 0; $('knob').style.transform = ''; }
+  if (e.pointerId === lookId) lookId = null;
+};
+addEventListener('pointerup', endPointer); addEventListener('pointercancel', endPointer);
+document.querySelectorAll('[data-k]').forEach(b => b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); Sfx.init(); action(b.dataset.k); }));
+// joystick mengikuti ibu jari di sisi kiri
+const freeJoy = () => { $('joy').style.left = $('joy').style.top = $('joy').style.bottom = ''; };
+$('mobile').addEventListener('pointerdown', e => {
+  if (e.target !== $('look') || joy.id !== null || e.clientX > innerWidth * .4 || e.clientY < innerHeight * .35) return;
+  e.preventDefault(); e.stopPropagation(); Sfx.init();
+  const j = $('joy'), h = 65;
+  j.style.left = clamp(e.clientX - h, 8, innerWidth * .4) + 'px'; j.style.top = clamp(e.clientY - h, 0, innerHeight - 2 * h - 4) + 'px'; j.style.bottom = 'auto';
+  joy.id = e.pointerId; moveJoy(e);
+}, true);
+addEventListener('pointerup', e => { if (joy.id === null) freeJoy(); });
+addEventListener('resize', () => { freeJoy(); if (isMobile() && innerHeight > innerWidth) pause(); });
+function goFull() {
+  if (!isMobile()) return;
+  try {
+    const p = document.documentElement.requestFullscreen();
+    if (p) p.then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape')).catch(() => {});
+  } catch (e) {}
+}
+for (const g of ['start', 'resume', 'retry']) document.querySelectorAll(`[data-go=${g}]`).forEach(b => b.addEventListener('click', goFull));
+
+// menu
+let backTo = 'menu';
+document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => {
+  Sfx.init(); Sfx.click(); b.blur();
+  const g = b.dataset.go;
+  if (g === 'start') newGame();
+  else if (g === 'howto' || g === 'settings' || g === 'credits') { backTo = G.mode === 'pause' ? 'pause' : 'menu'; show(backTo, false); show(g, true); }
+  else if (g === 'back') { ['howto', 'settings', 'credits'].forEach(i => show(i, false)); show(backTo, true); }
+  else if (g === 'resume') resume();
+  else if (g === 'menu') { Sfx.init(); toMenu(); }
+  else if (g === 'retry') retry();
+}));
+$('skip').onclick = e => { e.stopPropagation(); endIntro(); };
+$('noteClose').onclick = closeNotes;
+function applyCfg() {
+  cfg.vol = +$('vol').value; cfg.sens = +$('sens').value; cfg.mob = $('mob').value;
+  Sfx.setVol(cfg.vol / 100);
+  try { localStorage.setItem('evildeer', JSON.stringify(cfg)); } catch (e) {}
+  resize();
+  if (isMobile() && document.pointerLockElement) document.exitPointerLock();
+}
+$('vol').value = cfg.vol; $('sens').value = cfg.sens; $('mob').value = cfg.mob; Sfx.vol = cfg.vol / 100;
+['vol', 'sens', 'mob'].forEach(i => $(i).addEventListener('input', applyCfg));
+addEventListener('resize', resize);
+
+/* ===================== AKSI ===================== */
+function actPress() {
+  const a = G.act;
+  if (a.type === 'chop') {
+    if (a.swing > 0) return;
+    a.swing = .5;
+    if (a.m > .4 && a.m < .6) { a.hits++; Sfx.axe(); G.shake = .15; msg('Kena! ' + a.hits + '/3', 1.5); } else { Sfx.noise(.1, 'lowpass', 500, .4); msg('Meleset. Tebas saat penanda di zona hijau.', 2); }
+    if (a.hits >= 3) { G.act = null; complete('chop'); msg('Kayu bakar cukup.'); }
+  } else {
+    a.v += .13; Sfx.noise(.2, 'bandpass', 700, .3);
+    if (a.v >= 1) { G.act = null; complete('water'); Sfx.noise(.8, 'lowpass', 600, .5); msg(G.day >= 3 ? 'Airnya keruh. Ada bulu putih di ember.' : 'Ember penuh air dingin.'); }
+  }
+}
+function reload() {
+  if (player.reload > 0 || G.ammo >= 3) return;
+  if (G.reserve <= 0) return msg('Peluru cadangan habis. Ada peti di gudang.');
+  player.reload = 1.6; Sfx.click(); msg('Mengisi peluru...', 1.5);
+}
+function raySphere(o, d, x, y, z, r) {
+  const vx = x - o.x, vy = y - o.y, vz = z - o.z, t = vx * d.x + vy * d.y + vz * d.z;
+  if (t < 0) return null;
+  return vx * vx + vy * vy + vz * vz - t * t <= r * r ? t : null;
+}
+function fireGun() {
+  if (!player.armed || player.draw < 1 || player.closet || player.cool > 0 || player.reload > 0 || G.act) return;
+  if (G.ammo <= 0) { Sfx.click(); msg('Kosong. Tekan R / Isi Peluru.'); return; }
+  G.ammo--; player.cool = .9; player.recoil = 1; Sfx.shot(); G.shake = .3;
+  if (G.confront) return ending('bad');
+  const o = camera.position, d = new THREE.Vector3(); camera.getWorldDirection(d);
+  if (!player.aim) { d.x += rand(-.035, .035); d.y += rand(-.035, .035); d.z += rand(-.035, .035); d.normalize(); }
+  for (const a of deer) {
+    if (a.dead) continue;
+    const hit = [[a.x, 1.15, a.z, .75], [a.x + Math.sin(a.g.rotation.y) * .9, 1.9, a.z + Math.cos(a.g.rotation.y) * .9, .45]].some(s => { const t = raySphere(o, d, s[0], s[1], s[2], s[3]); return t !== null && t < 60 && los(o.x, o.z, a.x, a.z); });
+    if (hit) { a.dead = true; a.meat = !G.done.hunt; a.g.rotation.z = 1.5; a.g.position.y = .25; msg(a.white ? 'Kena. Rusa putih itu roboh tanpa suara. Dekati.' : 'Kena. Dekati untuk mengambil daging.'); break; }
+    a.flee = 6;
+  }
+  deer.forEach(a => { if (!a.dead) a.flee = G.day === 2 ? 0 : 6; });
+  if (AI.state !== 'hidden') {
+    const hit = [1, 2.3, 3.4, 4.3].some(y => { const t = raySphere(o, d, AI.x, y, AI.z, .85); return t !== null && t < 50; });
+    if (hit && los(player.x, player.z, AI.x, AI.z)) { if (AI.blindCd <= 0) { AI.state = 'blind'; AI.t = 1.5; AI.blindCd = 8; AI.angry = 15; AI.lastX = player.x; AI.lastZ = player.z; Sfx.tone(600, 90, 1, 'sawtooth', .35); msg('Ia buta sesaat! Sembunyi SEKARANG!', 1.5); } else msg('Ia tidak gentar!', 1.5); }
+    else if (AI.state === 'roam') { AI.state = 'search'; AI.lastX = player.x; AI.lastZ = player.z; AI.t = 8; }
+  }
+}
+let stone = null;
+const stoneMesh = box(.18, .18, .18, M.stone, 0, -5, 0);
+function throwStone() {
+  if (player.closet || stone || G.stones <= 0) { if (G.stones <= 0) msg('Tidak punya batu.'); return; }
+  G.stones--;
+  const d = new THREE.Vector3(); camera.getWorldDirection(d);
+  stone = { p: camera.position.clone(), v: d.multiplyScalar(17).add(new THREE.Vector3(0, 4, 0)) };
+  Sfx.noise(.15, 'bandpass', 900, .25);
+}
+function updateStone(dt) {
+  if (!stone) { stoneMesh.position.y = -5; return; }
+  stone.v.y -= 16 * dt; stone.p.addScaledVector(stone.v, dt); stoneMesh.position.copy(stone.p);
+  if (stone.p.y < .1 || inCabin(stone.p.x, stone.p.z) !== inCabin(player.x, player.z) && doorState !== 'open') {
+    const x = clamp(stone.p.x, -75, 75), z = clamp(stone.p.z, -75, 75); stone = null;
+    Sfx.noise(.2, 'lowpass', 1800, .6);
+    deer.forEach(a => { if (!a.dead && dist(a.x, a.z, x, z) < 10) a.flee = 4; });
+    if (['roam', 'search', 'knock'].includes(AI.state) && dist(AI.x, AI.z, x, z) < 40) { AI.state = 'distract'; AI.tx = x; AI.tz = z; AI.t = 7; msg('Ia menoleh ke arah suara batu.', 2.5); }
+  }
+}
+function giveAntlers() {
+  const all = G.notes.size >= 5;
+  ending(all ? 'true' : 'safe');
+}
+
+/* ===================== AI ===================== */
+function moveDeer(d, dt) {
+  if (d.dead) return;
+  const pd = dist(d.x, d.z, player.x, player.z);
+  const noise = player.moving === 2 ? 26 : player.moving === 1 ? (player.crouch ? 6 : 15) : 3;
+  const stare = G.day === 2; // Hari 2: rusa hanya menatap
+  let speed = 0;
+  if (!stare && d.flee <= 0 && (pd < noise * (d.white ? .8 : 1) || pd < (player.crouch ? 4 : 9))) { d.flee = 5; Sfx.noise(.3, 'lowpass', 500, .3); msg('Rusa itu mendengarmu. Jongkok (C) dan mendekat perlahan.'); }
+  if (d.flee > 0) {
+    d.flee -= dt; speed = 6.5;
+    if (dist(d.x, d.z, d.tx, d.tz) < 3 || dist(d.tx, d.tz, player.x, player.z) < 12) { const a = rand(0, 6.28), r = rand(6, 16); d.tx = P.meadow[0] + Math.cos(a) * r; d.tz = P.meadow[1] + Math.sin(a) * r; }
+  } else if (!stare) {
+    d.t -= dt;
+    if (d.t < 0) { d.t = rand(4, 9); d.tx = clamp(d.x + rand(-4, 4), P.meadow[0] - 13, P.meadow[0] + 13); d.tz = clamp(d.z + rand(-4, 4), P.meadow[1] - 13, P.meadow[1] + 13); }
+    if (dist(d.x, d.z, d.tx, d.tz) > .5) speed = .8;
+  }
+  if (speed > 0) {
+    const dx = d.tx - d.x, dz = d.tz - d.z, l = Math.hypot(dx, dz) || 1, s = Math.min(l, speed * dt);
+    d.x += dx / l * s; d.z += dz / l * s; d.g.rotation.y = Math.atan2(dx, dz); d.phase += dt * speed * 3;
+    const p = { x: d.x, z: d.z }; resolve(p, .4); d.x = p.x; d.z = p.z;
+  } else if (stare && pd < 45) d.g.rotation.y = Math.atan2(player.x - d.x, player.z - d.z);
+  d.legs.forEach((l, i) => l.rotation.x = speed ? Math.sin(d.phase + (i === 1 || i === 2 ? 3.14 : 0)) * .5 : 0);
+  d.head.position.y = !speed && !stare && Math.sin(d.t) > .3 ? 1.6 : 2;
+  d.g.position.set(d.x, 0, d.z);
+}
+function spawnEvil(min, max, front) {
+  for (let i = 0; i < 40; i++) {
+    const a = front ? Math.atan2(-Math.sin(player.yaw), -Math.cos(player.yaw)) + rand(-.5, .5) : rand(0, 6.28), r = rand(min, max);
+    const x = player.x + Math.sin(a) * r, z = player.z + Math.cos(a) * r;
+    if (Math.abs(x) > 74 || Math.abs(z) > 74 || (Math.abs(x) < 9 && Math.abs(z) < 8)) continue;
+    if (circles.some(c => dist(x, z, c.x, c.z) < c.r + .8)) continue;
+    if (front && !los(player.x, player.z, x, z)) continue;
+    AI.x = x; AI.z = z; evil.g.visible = true; return true;
+  }
+  return false;
+}
+function vanish(cool) { AI.state = 'hidden'; AI.cool = cool; evil.g.visible = false; }
+function goTo(tx, tz, speed, dt) {
+  // hindari pondok & gudang lewat titik sudut
+  const rects = [{ x1: -5.2, z1: -4.2, x2: 5.2, z2: 4.2 }, { x1: 11.4, z1: -11.1, x2: 16.6, z2: -7 }];
+  if (inCabin(tx, tz) && doorState === 'open' && !inCabin(AI.x, AI.z)) {
+    if (!(Math.abs(AI.x) < .5 && AI.z > 3.5)) { tx = 0; tz = AI.z < 5 || Math.abs(AI.x) > .8 ? 6 : 3; }
+  }
+  for (const b of rects) {
+    if (b.x1 < -5 && (inCabin(tx, tz) || inCabin(AI.x, AI.z) || (Math.abs(tx) < .6 && tz < 4.5 && tz > 2))) continue;
+    if (!segBox(AI.x, AI.z, tx, tz, b, .3)) continue;
+    const cs = [[b.x1 - 1.5, b.z1 - 1.5], [b.x2 + 1.5, b.z1 - 1.5], [b.x1 - 1.5, b.z2 + 1.5], [b.x2 + 1.5, b.z2 + 1.5]]
+      .filter(c => dist(c[0], c[1], AI.x, AI.z) > .8 && !segBox(AI.x, AI.z, c[0], c[1], b, .3));
+    cs.sort((p, q) => dist(AI.x, AI.z, p[0], p[1]) + dist(p[0], p[1], tx, tz) - dist(AI.x, AI.z, q[0], q[1]) - dist(q[0], q[1], tx, tz));
+    if (cs[0]) { tx = cs[0][0]; tz = cs[0][1]; }
+    break;
+  }
+  let dx = tx - AI.x, dz = tz - AI.z; const l = Math.hypot(dx, dz);
+  if (l < .3) return 0;
+  dx /= l; dz /= l;
+  if (AI.stuck > .4) { const k = AI.side; [dx, dz] = [dx * .2 - dz * k, dz * .2 + dx * k]; }
+  const ox = AI.x, oz = AI.z, s = Math.min(l, speed * dt), p = { x: AI.x + dx * s, z: AI.z + dz * s };
+  resolve(p, .35); AI.x = p.x; AI.z = p.z;
+  if (AI.stuck > .4) { AI.stuck += dt; if (AI.stuck > 1) AI.stuck = 0; }
+  else if (dist(ox, oz, AI.x, AI.z) < s * .5) { AI.stuck += dt; if (AI.stuck > .4) AI.side = Math.random() < .5 ? -1 : 1; }
+  else AI.stuck = Math.max(0, AI.stuck - dt);
+  evil.g.rotation.y = Math.atan2(AI.x - ox, AI.z - oz);
+  return speed;
+}
+function canSee() {
+  if (player.hidden || player.up) return false;
+  const d = dist(AI.x, AI.z, player.x, player.z);
+  let range = player.crouch ? 14 : 24;
+  if (player.light) range += 8;
+  if (d > range) return false;
+  return los(AI.x, AI.z, player.x, player.z);
+}
+function updateEvil(dt) {
+  const hunting = G.day >= 4;
+  const d = dist(AI.x, AI.z, player.x, player.z);
+  let speed = 0, biped = true;
+  AI.blindCd -= dt; AI.angry = Math.max(0, AI.angry - dt);
+  if (AI.state === 'chase') AI.angry = 15;
+  if (player.up && evil.g.visible && ['chase', 'alert', 'search', 'roam', 'distract'].includes(AI.state)) { AI.state = 'siege'; AI.t = 12; AI.seenT = 1; msg('Ia di bawah menara. Tunggu sampai ia pergi.', 4); }
+  const face = () => { evil.g.rotation.y = Math.atan2(player.x - AI.x, player.z - AI.z); };
+  if (G.confront) { face(); biped = true; }
+  else if (AI.state === 'hidden') {
+    AI.cool -= dt;
+    if (AI.cool <= 0) {
+      if (hunting && !inCabin(player.x, player.z)) { if (spawnEvil(30, 42)) { AI.state = 'roam'; AI.t = 0; AI.seenT = 0; Sfx.tone(300, 120, 2, 'sawtooth', .08); } else AI.cool = 2; }
+      else if ((G.day === 2 || G.day === 3) && !inCabin(player.x, player.z)) {
+        if (spawnEvil(30, 40, true)) { AI.state = 'watch'; AI.t = G.day === 2 ? 3 : 6; Sfx.tone(90, 60, 2, 'sine', .2); } else AI.cool = 3;
+      } else AI.cool = 3;
+    }
+    return;
+  } else if (AI.state === 'watch') {
+    face(); AI.t -= dt;
+    if (AI.t <= 0 || d < 22) { vanish(rand(35, 70)); msg(G.day === 2 ? 'Tadi... ada sesuatu yang tinggi di antara pohon?' : 'Ia mengawasiku.', 3); }
+  } else if (AI.state === 'window') {
+    face(); AI.t -= dt;
+    if (AI.t <= 0) { AI.state = 'leave'; AI.t = 4; }
+  } else if (AI.state === 'leave') {
+    AI.x += dt * 4; AI.t -= dt; speed = 4; biped = false; evil.g.rotation.y = Math.PI / 2;
+    if (AI.t <= 0) vanish(60);
+  } else if (AI.state === 'roam') {
+    AI.t -= dt; AI.seenT += dt;
+    if (AI.t <= 0 || dist(AI.x, AI.z, AI.tx, AI.tz) < 2) { AI.t = rand(4, 8); const a = rand(0, 6.28), r = rand(3, 18); AI.tx = clamp(player.x + Math.cos(a) * r, -70, 70); AI.tz = clamp(player.z + Math.sin(a) * r, -70, 70); }
+    speed = goTo(AI.tx, AI.tz, 2.2, dt); biped = false;
+    const facing = (Math.sin(evil.g.rotation.y) * (player.x - AI.x) + Math.cos(evil.g.rotation.y) * (player.z - AI.z)) / (d || 1) > .1;
+    if (canSee() && (facing || d < 9 || player.moving === 2)) startAlert();
+    else if (player.moving === 2 && d < 20 && !inCabin(player.x, player.z)) { AI.state = 'search'; AI.lastX = player.x; AI.lastZ = player.z; AI.t = 8; }
+    if (AI.seenT > 70) vanish(rand(20, 35));
+  } else if (AI.state === 'alert') {
+    face(); AI.t -= dt;
+    if (!canSee()) { AI.state = 'search'; AI.t = 6; msg('Ia kehilangan pandangan padamu.', 2.5); }
+    else if (AI.t <= 0) { AI.state = 'chase'; AI.t = 0; Sfx.tone(900, 200, 1.2, 'sawtooth', .25); }
+  } else if (AI.state === 'chase') {
+    biped = false;
+    if (canSee()) { AI.lastX = player.x; AI.lastZ = player.z; AI.t = 0; } else AI.t += dt;
+    if (inCabin(player.x, player.z) && doorState !== 'open') { AI.state = 'knock'; AI.t = 9; AI.seenT = 0; }
+    else if (player.hidden && AI.t > .2) {
+      AI.state = 'search'; AI.t = 7; AI.check = false;
+      const b = bushes.find(q => dist(q[0], q[1], AI.lastX, AI.lastZ) < 7);
+      if (b && Math.random() < .35) { AI.lastX = b[0]; AI.lastZ = b[1]; AI.check = true; msg('Ia mengendus semak-semak...', 3); }
+    }
+    else {
+      speed = goTo(AI.t < 1 ? player.x : AI.lastX, AI.t < 1 ? player.z : AI.lastZ, G.day >= 5 ? 5.8 : 5.55, dt);
+      if (AI.t > 3 || (AI.t > 1 && speed === 0)) { AI.state = 'search'; AI.t = 6; }
+    }
+  } else if (AI.state === 'search') {
+    AI.t -= dt; biped = false;
+    speed = goTo(AI.lastX, AI.lastZ, 3, dt);
+    if (!speed) { evil.g.rotation.y += dt * 1.6; biped = true; }
+    if (canSee() && d < (AI.angry > 0 ? 24 : 18)) startAlert();
+    else if (AI.t <= 0) vanish(rand(18, 30));
+  } else if (AI.state === 'distract') {
+    AI.t -= dt; biped = false; speed = goTo(AI.tx, AI.tz, 5, dt);
+    if (!speed) biped = true;
+    if (AI.t <= 0) { if (canSee() && d < 14) startAlert(); else vanish(rand(15, 28)); }
+  } else if (AI.state === 'knock') {
+    AI.t -= dt;
+    if (doorState !== 'open' && AI.t < (doorState === 'closed' ? 6 : 1.5) && dist(AI.x, AI.z, 0, 5.4) < 1.8) { doorState = 'open'; Sfx.axe(); Sfx.shot(); G.shake = .5; msg('PINTUNYA JEBOL! Sembunyi!'); }
+    if (doorState === 'open') startAlert();
+    else {
+      speed = goTo(0, 5.4, 4, dt); biped = !speed;
+      if (!speed || dist(AI.x, AI.z, 0, 5.4) < 1) { evil.g.rotation.y = Math.PI; AI.seenT -= dt; if (AI.seenT <= 0) { AI.seenT = 1.8; Sfx.knock(); G.shake = .12; } }
+      if (AI.t <= 0) { vanish(rand(30, 45)); msg('Langkah-langkahnya menjauh...'); }
+    }
+  } else if (AI.state === 'blind') {
+    AI.t -= dt; evil.g.rotation.z = Math.sin(AI.t * 30) * .15;
+    if (AI.t <= 0) { AI.state = 'search'; AI.t = 7; AI.check = false; }
+  } else if (AI.state === 'siege') {
+    AI.t -= dt; AI.seenT -= dt; const [tx, tz] = P.tower;
+    speed = goTo(tx + 3, tz + 3, 3, dt); biped = !speed;
+    if (AI.seenT <= 0) { AI.seenT = 2.2; Sfx.knock(); G.shake = .25; }
+    if (!player.up && !G.climb) startAlert();
+    else if (AI.t <= 0) { vanish(rand(20, 30)); msg('Langkahnya menjauh. Turunlah dengan hati-hati.'); }
+  }
+  if (AI.state !== 'blind') evil.g.rotation.z = 0;
+  animMonster(evil, dt, speed, biped);
+  // di jendela ia merunduk agar wajahnya terlihat dari dalam
+  evil.g.position.set(AI.x, AI.state === 'window' ? -2.5 : 0, AI.z);
+  // tertangkap
+  const dn = dist(AI.x, AI.z, player.x, player.z);
+  const lethal = ['roam', 'chase', 'search', 'alert', 'distract'].includes(AI.state);
+  const safeInside = inCabin(player.x, player.z) && doorState !== 'open';
+  if (AI.state === 'search' && AI.check && player.hidden && !player.closet && dn < 1.6) return jumpscare();
+  if (lethal && !player.up && !G.climb && evil.g.visible && !safeInside && ((player.closet && G.closetSeen && dn < 3.5) || (!player.hidden && dn < 1.5 && los(AI.x, AI.z, player.x, player.z)))) jumpscare();
+}
+function startAlert() {
+  AI.check = false;
+  AI.state = 'alert'; AI.t = AI.angry > 0 ? .7 : 3; Sfx.snort(); msg('IA MELIHATMU. Putus pandangannya!', 3);
+}
+function jumpscare() {
+  G.mode = 'scare'; G.act = null; Sfx.scare(); evil.g.visible = false; scareHead.visible = true; G.scareT = 1.7; setUI(); $('hud').classList.add('hidden');
+}
+
+/* ===================== UPDATE ===================== */
+function updatePlayer(dt) {
+  let mx = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0) + joy.x, mz = (keys.KeyS ? 1 : 0) - (keys.KeyW ? 1 : 0) + joy.y;
+  const len = Math.hypot(mx, mz); if (len > 1) { mx /= len; mz /= len; }
+  const moving = len > .15 && !player.closet && !G.climb;
+  const wantRun = (keys.ShiftLeft || keys.ShiftRight || player.run) && moving;
+  if (wantRun) player.crouch = false;
+  const cur = current(); if (cur && cur.id === 'hunt' && !G.huntArmed) { G.huntArmed = true; player.armed = true; }
+  player.draw = clamp(player.draw + (player.armed ? dt : -dt) / .6, 0, 1);
+  if (!player.armed) player.aim = false;
+  if (fireLight) fireLight.intensity = .7 + Math.random() * .25;
+  const running = wantRun && G.sta > 1 && !player.aim;
+  const maxSta = G.war < 20 ? 70 : 100;
+  if (running) G.sta -= dt * (G.boost > 0 ? 6 : 11);
+  else G.sta += dt * (moving ? 9 : 17) * (G.hun < 20 ? .6 : 1);
+  G.sta = clamp(G.sta, 0, maxSta);
+  if (G.sta <= 1 && !G.adren && (AI.state === 'chase' || AI.state === 'alert')) { G.adren = true; G.sta = 65; G.boost = 6; msg('ADRENALIN! Jantungmu meledak. (sekali per hari)'); Sfx.heart(.9); }
+  G.boost = Math.max(0, G.boost - dt);
+  // kecepatan jalan tetap, tidak dipengaruhi stamina
+  let sp = player.crouch ? 1.8 : running ? (G.boost > 0 ? 6.8 : player.armed ? 6 : 6.3) : 3.4;
+  if (player.aim) sp = Math.min(sp, 1.8);
+  if (moving) {
+    const s = Math.sin(player.yaw), c = Math.cos(player.yaw);
+    const p = { x: player.x + (mx * c + mz * s) * sp * dt, z: player.z + (-mx * s + mz * c) * sp * dt };
+    if (player.up) { const [tx, tz] = P.tower; p.x = clamp(p.x, tx - 2.2, tx + 2.2); p.z = clamp(p.z, tz - 2.2, tz + 2.2); } else resolve(p, .35); player.x = p.x; player.z = p.z;
+    stepT -= dt * sp;
+    if (stepT <= 0) { stepT = 2.1; if (!player.crouch) Sfx.step(G.day >= 4 && !inCabin(p.x, p.z)); else Sfx.noise(.07, 'lowpass', 400, .06); }
+  }
+  player.moving = !moving ? 0 : running ? 2 : 1;
+  const chasing = AI.state === 'chase' || AI.state === 'alert';
+  const inBush = !player.up && player.crouch && bushes.some(b => dist(player.x, player.z, b[0], b[1]) < 1.5);
+  const watched = chasing && evil.g.visible && dist(AI.x, AI.z, player.x, player.z) < 24 && los(AI.x, AI.z, player.x, player.z);
+  player.hidden = player.closet ? !G.closetSeen : inBush && (player.hidden || !watched);
+  if (G.climb) {
+    const c = G.climb; c.t = Math.min(1, c.t + dt / 1.6);
+    player.base = 8.62 * (c.up ? c.t : 1 - c.t);
+    if (c.t >= 1) { player.up = c.up; player.z = P.tower[1] + (c.up ? 1.2 : 3); player.yaw = c.up ? 0 : Math.PI; G.climb = null; }
+  }
+  G.war = clamp(G.war + dt * (inCabin(player.x, player.z) && G.stove ? 5 : inCabin(player.x, player.z) ? .3 : G.day >= 4 ? -.45 : G.tod > .6 ? -.2 : .05), 5, 100);
+  G.hun = clamp(G.hun - dt * .07, 5, 100);
+  player.cool = Math.max(0, player.cool - dt); player.recoil = Math.max(0, player.recoil - dt * 3);
+  if (player.reload > 0) { player.reload -= dt; if (player.reload <= 0) { const n = Math.min(3 - G.ammo, G.reserve); G.ammo += n; G.reserve -= n; Sfx.click(); } }
+}
+function updateWorld(dt) {
+  G.time += dt;
+  timers.forEach(t => t.t -= dt);
+  const ready = timers.filter(t => t.t <= 0); timers = timers.filter(t => t.t > 0); ready.forEach(t => t.fn());
+  updatePlayer(dt);
+  deer.forEach(d => moveDeer(d, dt));
+  updateStone(dt);
+  updateLife(dt);
+  marks.forEach(m => { if (!m.seen && dist(player.x, player.z, m.x, m.z) < 3) { m.seen = true; if (m.hunt && marks.indexOf(m) === 0) msg('Jejak segar. Ikuti, dan jongkok saat dekat.'); } });
+  // aktivitas
+  const a = G.act;
+  if (a) {
+    const pos = a.type === 'chop' ? P.wood : P.well;
+    if (dist(player.x, player.z, pos[0], pos[1]) > 3) G.act = null;
+    else if (a.type === 'chop') { a.m += a.dir * dt * (.8 + a.hits * .2); if (a.m > 1) { a.m = 1; a.dir = -1; } if (a.m < 0) { a.m = 0; a.dir = 1; } a.swing = Math.max(0, a.swing - dt); }
+    else a.v = Math.max(0, a.v - dt * .09);
+  }
+  if (G.cook !== null) {
+    const before = G.cook; G.cook = Math.min(1, G.cook + dt / 13);
+    if (before <= .82 && G.cook > .82) msg('Bau gosong!', 3);
+  }
+  meatOnStove.visible = G.cook !== null; meatOnStove.material = G.cook > .82 ? M.dark : M.meat;
+  // ketukan hari 3
+  if (G.day === 3 && !G.done.knock) {
+    if (!G.knock && ['logs', 'water', 'rot', 'radio', 'stove'].every(i => G.done[i])) { G.knock = 1; G.knockT = 1.5; vanish(999); msg('Matahari sudah tenggelam... lalu terdengar ketukan di jendela timur.', 6); }
+    if (G.knock === 1) {
+      G.knockT -= dt; if (G.knockT <= 0) { G.knockT = 4; Sfx.knock(); }
+      const fx = -Math.sin(player.yaw);
+      if (inCabin(player.x, player.z) && player.x > 1.5 && Math.abs(player.z) < 2 && fx > .7) {
+        G.knock = 2; AI.x = 7.3; AI.z = player.z * .3; AI.state = 'window'; AI.t = 5; evil.g.visible = true; evil.stand = 1; G.shake = .4;
+        Sfx.scare(); msg('Ia berdiri. Dengan dua kaki. Dan ia menunduk untuk menatapku.', 6); after(6, () => complete('knock'));
+      }
+    }
+  }
+  if (tasks.some(t => t.id === 'lock') && !G.done.lock && current() && current().id === 'lock' && doorState === 'locked' && inCabin(player.x, player.z)) complete('lock');
+  if (G.day === 4 && !G.towerSpawn && dist(player.x, player.z, P.tower[0], P.tower[1]) < 14) { if (AI.state === 'hidden') AI.cool = Math.min(AI.cool, 6); G.towerSpawn = true; }
+  // konfrontasi
+  if (G.day === 5 && G.done.antler) {
+    const td = dist(player.x, player.z, P.tree[0], P.tree[1]);
+    if (!G.confront && td < 10) {
+      G.confront = true; G.act = null; player.run = false; player.armed = true; player.draw = 1;
+      const dx = (player.x - P.tree[0]) / td, dz = (player.z - P.tree[1]) / td;
+      AI.x = P.tree[0] + dx * 3.2; AI.z = P.tree[1] + dz * 3.2; AI.state = 'confront'; evil.g.visible = true;
+      player.yaw = Math.atan2(player.x - AI.x, player.z - AI.z); player.pitch = .22;
+      if (G.ammo < 1) G.ammo = 1;
+      Sfx.snort(); msg('Rusa Jahat berdiri di hadapanmu. Ia menunggu pilihanmu.', 8);
+    } else if (G.confront && td > 16) { G.confront = false; vanish(8); }
+  }
+  updateEvil(dt);
+  if (G.mode !== 'play') return;
+  // target interaksi
+  G.target = null; let best = 99;
+  const fx = -Math.sin(player.yaw), fz = -Math.cos(player.yaw);
+  const dd = deer.find(d => d.dead && d.meat && dist(player.x, player.z, d.x, d.z) < 2.6);
+  if (dd) G.target = { prompt: () => 'Ambil daging', use() { dd.meat = false; if (dd.white) { scene.remove(dd.g); carcassRack.visible = true; msg('Daging diambil. Bangkainya kubawa dan kugantung di gudang.', 6); } complete('hunt'); } };
+  else if (!G.act && !player.closet) for (const it of items) {
+    if (!it.live && it.tag !== 'trap') continue;
+    const d = dist(player.x, player.z, it.x, it.z);
+    if (d > it.r || !!it.up !== !!player.up || !it.prompt()) continue;
+    const dot = ((it.x - player.x) * fx + (it.z - player.z) * fz) / (d || 1);
+    if (dot < .35 && d > .7) continue;
+    const score = d - dot;
+    if (score < best) { best = score; G.target = it; }
+  }
+}
+
+/* ===================== HUD & SUASANA ===================== */
+function updateHUD() {
+  const html = '<b>' + DAYNAME[G.day] + '</b><br>' + tasks.map(t => G.done[t.id] ? '<span class="d">✔ ' + t.label() + '</span>' : (t === current() ? '▶ ' : '· ') + t.label()).join('<br>') + '<br><small>Catatan ' + G.notes.size + '/5</small>';
+  if (html !== lastTasks) { $('tasks').innerHTML = html; lastTasks = html; }
+  const t = current(); let pos = t && t.pos();
+  if (G.cook !== null) pos = P.stove;
+  if (pos && !G.confront) {
+    let [x, z] = pos;
+    if (inCabin(x, z) !== inCabin(player.x, player.z)) { const inside = inCabin(player.x, player.z); if (dist(player.x, player.z, 0, 4) > 1.2) { x = 0; z = inside ? 3.6 : 5; } }
+    const rel = Math.atan2(x - player.x, z - player.z) - (player.yaw + Math.PI);
+    $('arrow').style.transform = `rotate(${-rel}rad)`; $('dist').textContent = Math.round(dist(player.x, player.z, pos[0], pos[1])) + ' m';
+    show('compass', true);
+  } else show('compass', false);
+  $('sSta').style.width = G.sta + '%'; $('sHun').style.width = G.hun + '%'; $('sWar').style.width = G.war + '%';
+  $('inv').textContent = `Peluru ${G.ammo}/${G.reserve} · Batu ${G.stones}`;
+  const key = isMobile() ? '[Aksi] ' : '[E] ';
+  let pr = '';
+  if (G.confront) pr = key + (G.notes.size >= 5 ? 'Letakkan senapan dan serahkan tanduk' : 'Serahkan tanduk') + '  |  ' + (isMobile() ? '[Tembak]' : '[Klik kiri]') + ' Tembak';
+  else if (player.closet) pr = key + 'Keluar dari lemari';
+  else if (G.target && !G.act) pr = key + G.target.prompt();
+  if (player.hidden && !player.closet) pr = (pr ? pr + ' · ' : '') + '(Tersembunyi)';
+  $('prompt').textContent = pr;
+  const a = G.act, cooking = G.cook !== null && dist(player.x, player.z, P.stove[0], P.stove[1]) < 4;
+  show('act', !!a || cooking);
+  if (a || cooking) {
+    let text, z1, z2, m;
+    if (a && a.type === 'chop') { text = 'Tebas di zona hijau: ' + (isMobile() ? 'Aksi' : 'klik kiri / E') + ' (' + a.hits + '/3)'; z1 = .4; z2 = .6; m = a.m; }
+    else if (a) { text = 'Tekan ' + (isMobile() ? 'Aksi' : 'E') + ' berulang untuk menimba'; z1 = 0; z2 = a.v; m = a.v; }
+    else { text = G.cook > .82 ? 'GOSONG' : G.cook >= .55 ? 'MATANG! Angkat sekarang' : 'Memasak...'; z1 = .55; z2 = .82; m = G.cook; }
+    $('actText').textContent = text; $('actZone').style.left = z1 * 100 + '%'; $('actZone').style.width = (z2 - z1) * 100 + '%'; $('actMark').style.left = `calc(${m * 100}% - 2px)`;
+  }
+  show('cross', !player.closet);
+}
+const colA = new THREE.Color(), colB = new THREE.Color();
+function updateAtmosphere(dt) {
+  if (G.mode === 'play' || G.mode === 'dialog') {
+    const doneN = tasks.filter(t => G.done[t.id]).length / Math.max(1, tasks.length);
+    let target = Math.min(1, Math.max(doneN * 1.05, G.time / 700));
+    if (G.day === 3 && G.knock) target = 1;
+    if (G.day === 4) target = .25 + doneN * .7;
+    if (G.day === 5) target = .5 + doneN * .4;
+    G.tod += (target - G.tod) * Math.min(1, dt * .4);
+  }
+  const t = G.tod, snow = G.day >= 4;
+  const stops = snow ? [0x8a93a0, 0x4c5466, 0x10141f] : [0x8ea0a6, 0x8a4a38, 0x070a12];
+  const k = t < .6 ? clamp((t - .35) / .25, 0, 1) : clamp((t - .6) / .3, 0, 1);
+  colA.set(stops[t < .6 ? 0 : 1]); colB.set(stops[t < .6 ? 1 : 2]); colA.lerp(colB, k);
+  scene.background.copy(colA); scene.fog.color.copy(colA);
+  const night = clamp((t - .55) / .35, 0, 1);
+  scene.fog.near = 5 - night * 3;
+  scene.fog.far = (snow ? 38 : G.day === 3 ? 46 : 60) - night * 18;
+  hemi.intensity = .95 - night * .63; sun.intensity = .6 - night * .48;
+  sun.color.set(night > .5 ? 0x7088c0 : t > .45 ? 0xff9060 : 0xffeecc);
+  vmHemi.intensity = .9 - night * .5 + (player.light ? .2 : 0);
+  lamp.intensity = inCabin(camera.position.x, camera.position.z) || G.mode === 'menu' ? .75 : .4;
+  fire.intensity = G.stove ? 1 + Math.random() * .35 : 0; stoveFire.visible = !!G.stove;
+  flash.intensity = player.light && G.mode !== 'menu' ? 1.5 : 0;
+  door.rotation.y += ((doorState === 'open' ? 1.7 : 0) - door.rotation.y) * Math.min(1, dt * 8);
+  // partikel
+  const p = particles.geometry.attributes.position, now = performance.now() / 1000;
+  for (let i = 0; i < p.count; i++) {
+    let x = p.getX(i), y = p.getY(i) - dt * (snow ? 1.6 : .7), z = p.getZ(i);
+    x += Math.sin(now + i) * dt * .5;
+    if (y < 0 || Math.abs(x - camera.position.x) > 18 || Math.abs(z - camera.position.z) > 18) { x = camera.position.x + rand(-17, 17); z = camera.position.z + rand(-17, 17); y = y < 0 ? rand(6, 9) : rand(0, 9); }
+    if (inCabin(x, z) && y < 4.5) y = -1;
+    p.setXYZ(i, x, y, z);
+  }
+  p.needsUpdate = true;
+  particles.material.size = snow ? .09 : .11;
+  particles.geometry.setDrawRange(0, snow ? p.count : 140);
+}
+function updateAudio(dt) {
+  if (!Sfx.ctx) return;
+  const playing = G.mode === 'play' || G.mode === 'dialog';
+  const quiet = G.silent || G.day >= 3;
+  const in_ = inCabin(camera.position.x, camera.position.z);
+  Sfx.wind.g.gain.value = (G.silent && G.day === 2 ? .008 : G.day >= 4 ? .2 : .07) * (in_ ? .4 : 1);
+  Sfx.wind.fl.frequency.value = 380 + Math.sin(performance.now() / 2300) * 160;
+  Sfx.radio.g.gain.value = G.mode === 'dialog' && dlg && (dlg.lines[dlg.i] || [])[0] === W ? .05 : 0;
+  const danger = playing && ['alert', 'chase', 'knock', 'search', 'confront'].includes(AI.state);
+  Sfx.drone.gain.value = G.mode === 'menu' ? .05 : danger ? .13 : G.day >= 3 ? .06 : .02;
+  if (G.mode === 'ending') return;
+  birdT -= dt;
+  if (birdT <= 0) { birdT = rand(1.5, 5); if (!quiet && G.tod < .45 && playing) Sfx.bird(); }
+  if (playing && G.stove && Math.random() < dt * 7) { const d = dist(player.x, player.z, P.stove[0], P.stove[1]); if (d < 9) Sfx.noise(.03, 'highpass', 1500, .25 * (1 - d / 9)); }
+  heartT -= dt;
+  if (playing && evil.g.visible && heartT <= 0) {
+    const d = dist(player.x, player.z, AI.x, AI.z);
+    if (d < 30 || danger) { heartT = AI.state === 'chase' ? .45 : clamp(d / 25, .55, 1.4); Sfx.heart(AI.state === 'chase' ? .7 : .35); }
+  }
+}
+
+/* ===================== LOOP ===================== */
+let last = performance.now();
+function frame(now) {
+  requestAnimationFrame(frame);
+  const dt = Math.min(.05, Math.max(0, (now - last) / 1000)); last = now;
+  if (G.mode === 'loading') return;
+  if (G.mode === 'play') {
+    updateWorld(dt);
+    if (msgT > 0) { msgT -= dt; if (msgT <= 0) $('msg').textContent = ''; }
+  }
+  if (G.mode === 'menu' || G.mode === 'intro') {
+    menuT += dt;
+    camera.position.set(6 + Math.sin(menuT * .15) * 2, 2.3, 17);
+    camera.lookAt(-1, 2, 0); camera.fov = 65;
+    const c = menuT % 9;
+    evil.g.visible = c > 5 && c < 7.2;
+    if (evil.g.visible) { evil.g.position.set(-9, 0, 1.5); evil.g.rotation.set(0, .5, 0); animMonster(evil, dt, 0, true); }
+  } else if (G.mode !== 'ending' && G.mode !== 'card') {
+    player.eye += ((player.crouch ? 1 : 1.7) - player.eye) * Math.min(1, dt * 10);
+    G.shake = Math.max(0, (G.shake || 0) - dt);
+    const bob = player.moving && G.mode === 'play' ? Math.sin(now / (player.moving === 2 ? 80 : 130)) * .045 : 0;
+    camera.position.set(player.x + rand(-1, 1) * G.shake * .1, player.base + player.eye + bob + rand(-1, 1) * G.shake * .1, player.z);
+    camera.rotation.set(player.pitch + player.recoil * .06, player.yaw, 0);
+    camera.fov += ((player.aim ? 38 : 70) - camera.fov) * Math.min(1, dt * 10);
+  }
+  camera.updateProjectionMatrix();
+  camera.updateMatrixWorld();
+  if (G.mode === 'play') { updateHUD(); setUI(); }
+  else if (['dialog', 'pause', 'note', 'card', 'menu', 'intro', 'over', 'ending'].includes(G.mode)) setUI();
+  updateAtmosphere(G.mode === 'pause' || G.mode === 'note' ? 0 : dt);
+  if (G.mode !== 'pause') updateAudio(dt);
+  // viewmodel
+  rifle.visible = axe.visible = false;
+  if (G.mode === 'play' || G.mode === 'dialog' || G.mode === 'pause') {
+    if (G.act && G.act.type === 'chop') { axe.visible = true; axe.rotation.x = G.act.swing > .25 ? -1.4 : .3; }
+    else if (!player.closet && player.draw > 0) {
+      rifle.visible = true;
+      const a = player.aim, low = 1 - player.draw, rc = player.recoil;
+      rifle.position.x += ((a ? 0 : .2) - rifle.position.x) * .25;
+      rifle.position.y = (a ? -.15 : -.2) - (player.reload > 0 ? .12 : 0) - low * .45;
+      rifle.position.z = -.5 + rc * .12;
+      rifle.rotation.x = rc * .22 - (player.reload > 0 ? .45 : 0) - low * .8;
+      rifle.rotation.z = player.reload > 0 ? .5 : 0;
+      gunFlash.visible = rc > .8;
+      bolt.position.z = .04 + (rc > .15 && rc < .65 ? .07 : player.reload > 0 ? Math.abs(Math.sin(player.reload * 6)) * .07 : 0);
+    }
+  }
+  let red = AI.state === 'chase' && G.mode === 'play' ? .35 + Math.sin(now / 120) * .1 : AI.state === 'alert' && G.mode === 'play' ? .2 : 0;
+  if (G.mode === 'scare') {
+    G.scareT -= dt; red = .8;
+    const k = clamp((1.7 - G.scareT) * 4, 0, 1);
+    scareHead.position.set(rand(-.05, .05), -.15 + rand(-.05, .05), -2.8 + k * 1.1); scareHead.rotation.z = rand(-.15, .15);
+    vmHemi.intensity = 1;
+    $('flash').style.opacity = Math.random() * .3;
+    if (G.scareT <= 0) { G.mode = 'over'; scareHead.visible = false; $('flash').style.opacity = 0; show('over', true); if (document.pointerLockElement) document.exitPointerLock(); }
+  }
+  postMat.uniforms.time.value = now / 1000; postMat.uniforms.red.value = red;
+  renderer.setRenderTarget(rt);
+  renderer.autoClear = true;
+  renderer.render(scene, camera);
+  if (rifle.visible || axe.visible || scareHead.visible) { renderer.autoClear = false; renderer.clearDepth(); renderer.render(vmScene, vmCam); }
+  renderer.setRenderTarget(null); renderer.autoClear = true;
+  renderer.render(postScene, postCam);
+}
+
+/* ===================== MULAI ===================== */
+function build() {
+  buildCabin(); buildPlaces(); buildNature();
+  evil = makeMonster();
+  const g = new THREE.BufferGeometry(), arr = new Float32Array(600 * 3);
+  for (let i = 0; i < 600; i++) { arr[i * 3] = rand(-18, 18); arr[i * 3 + 1] = rand(0, 9); arr[i * 3 + 2] = rand(-18, 18); }
+  g.setAttribute('position', new THREE.BufferAttribute(arr, 3));
+  particles = new THREE.Points(g, new THREE.PointsMaterial({ color: 0xa0602a, size: .1 }));
+  particles.frustumCulled = false; scene.add(particles);
+  resize();
+  buildExtras();
+}
+(function loading() {
+  const img = $('logo'), t0 = performance.now();
+  const fail = () => { img.classList.add('hidden'); show('logoAlt', true); };
+  img.onerror = fail;
+  if (img.complete && !img.naturalWidth) fail();
+  let built = false;
+  const iv = setInterval(() => {
+    const k = Math.min(1, (performance.now() - t0) / 5000);
+    $('bar').style.width = k * 100 + '%'; $('pct').textContent = Math.floor(k * 100) + '%';
+    if (k >= 1 && built) { clearInterval(iv); show('loading', false); toMenu(); }
+  }, 40);
+  setTimeout(() => { build(); built = true; requestAnimationFrame(frame); }, 150);
+})();
+</script>
+</body>
+</html>
